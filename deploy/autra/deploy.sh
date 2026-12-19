@@ -2,21 +2,20 @@
 # Deploys AUTRA, the performers' guild (AUTRA-guild), to Cloud Run at https://autra.utopia-world.dev.
 #
 #   deploy/autra/deploy.sh [path to an AUTRA-guild checkout]
-#   ALWAYS_ON=1 deploy/autra/deploy.sh   # one always-on instance (about $45-65 a month)
 #
-# By default AUTRA is off: it scales to zero and gets CPU only during requests, so it costs nothing
-# idle. A request wakes it, but a DIDComm card exchange may not finish (see Cloud Run below).
+# AUTRA scales to zero and gets CPU only during requests, so it costs nothing idle: a request wakes it.
 #
 # Safe to re-run. Builds the checkout's HEAD with Cloud Build (the CA's deploy script sets up the
 # builder account and the image repository). Makes, if missing:
 #   - a Firestore Enterprise database `autra` with MongoDB compatibility, for BetterAuth's users and
-#     sessions and the membership cards; the service signs in to it with its own identity (OIDC)
+#     sessions, the membership cards, and Credo's records and keys (no Askar); the service signs in to
+#     it with its own identity (OIDC)
 #   - the service account utopia-autra-runtime, limited to that database and AUTRA's secrets
 #
 # Secrets it expects in Secret Manager:
 #   autra-issuer-key          AUTRA's Ed25519 issuer key, PKCS#8 PEM (its did:web key; local copy in
 #                             pki/private/autra/issuer.key, for the Utopia CA certificate request)
-#   autra-wallet-key          encrypts Credo's Askar store
+#   autra-wallet-key          encrypts Credo's private keys in the database
 #   autra-better-auth-secret  signs BetterAuth sessions
 #   autra-issuer-certs        optional: the Utopia CA chain for the issuer key (PEM, leaf first),
 #                             published as x5c in the DID document once it exists
@@ -78,21 +77,13 @@ for role in roles/datastore.user roles/datastore.indexAdmin; do
 done
 
 echo "== Cloud Run"
-# Issuing needs ALWAYS_ON=1: one instance, always on. A DIDComm exchange lives in this instance's
-# Askar store (/tmp) from the invitation until the wallet has the card, and Credo sends the offer and
-# the credential from event handlers after the wallet's request has been answered, so the CPU must
-# not be throttled.
-if [ "${ALWAYS_ON:-0}" = 1 ]; then
-  SCALING=(--min-instances 1 --max-instances 1 --no-cpu-throttling)
-else
-  SCALING=(--min-instances 0 --max-instances 1 --cpu-throttling)
-fi
-echo "always on: ${ALWAYS_ON:-0}"
+# Scales to zero: Credo's state is in the database, so a DIDComm exchange survives the instance
+# stopping between the wallet's messages, and /didcomm answers only once the work a message started
+# is done, so CPU during requests is enough. One instance at most.
 ENVFILE=$(mktemp); trap 'rm -f "$ENVFILE"' EXIT
 cat > "$ENVFILE" <<ENV
 PUBLIC_URL: "https://${DOMAIN}"
 MONGODB_URI: "${MONGODB_URI}"
-DATA_DIR: "/tmp/data"
 ISSUER_KEY: "/secrets/issuer-key/issuer.key"
 CREDO_LOG: "Warn"
 ENV
@@ -108,7 +99,8 @@ gc run deploy "$SERVICE" \
   --no-invoker-iam-check \
   --port 8080 \
   --cpu 1 --memory 1Gi \
-  "${SCALING[@]}" \
+  --min-instances 0 --max-instances 1 \
+  --cpu-throttling \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \

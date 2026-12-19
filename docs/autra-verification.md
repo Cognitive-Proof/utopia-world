@@ -1,6 +1,6 @@
 # AUTRA membership cards and the credential verifier
 
-Dec 19, 2026 · in progress: AUTRA's side is built (branch `utopia-issuer`), not deployed
+Dec 19, 2026 · in progress: AUTRA's side is built (branch `utopia-issuer`) and deployed
 
 What it would take to deploy [AUTRA-guild](https://github.com/Cognitive-Proof/AUTRA-guild) at
 `autra.utopia-world.dev` and have its membership credential pass
@@ -56,9 +56,10 @@ verifier takes the chain from the method whose public key matches the proof's.
 3. **Published, immutable context and shape**, e.g.
    `https://autra.utopia-world.dev/contexts/AUTRAMembership/v1.jsonld` and `…/shapes/AUTRAMembership/v1.ttl`, instead
    of the inline `@vocab`. The shape pins `membership_category` values, `good_standing` as a boolean, the dates.
-4. **Deploy:** MongoDB on Atlas (free tier, GCP `us-central1`; Cloud Run can't host Mongo). Askar store in `/tmp`
-   (with the key from Secret Manager, a restart only drops open DIDComm connections). Dockerfile, `/health`,
-   `BETTER_AUTH_SECRET` and `WALLET_KEY` in Secret Manager, one warm instance, an `autra` CNAME.
+4. **Deploy (done):** Cloud Run over a Firestore database with MongoDB compatibility (in place of Atlas). Askar is
+   gone: Credo's records and keys are in the same database, so exchanges survive restarts and the service scales to
+   zero (CPU only during requests; `/didcomm` answers once the work it started is done). Secrets in Secret Manager,
+   `deploy/autra/deploy.sh`. Waiting on the `autra` CNAME.
 
 ### credential-verifying-service
 
