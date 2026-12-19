@@ -69,7 +69,7 @@ export const phases: Phase[] = [
         description:
           "Governs who may issue performer credentials (AUTRA membership cards, likeness consent). Answers TRQP authorization queries, including as of a past time, and takes signed access requests.",
         status: "live",
-        repo: "Cognitive-Proof/cawg-trqp-verifer",
+        repo: "Cognitive-Proof/performers-registry-trqp",
         health: "/health",
       },
       {

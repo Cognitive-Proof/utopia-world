@@ -80,7 +80,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
 
 This phase follows the 19 Dec 2026 proposal. Utopia has several governing organizations, each with its own TRQP registry at `<name>-registry.utopia-world.dev`. Each one:
 
-- runs a TRQP 2.0 registry with historical authorization records: `cawg-trqp-verifier-ts`'s `scripts/start_registry.ts` (admin plugin: time-aware grants, signed access requests, admin page), one Cloud Run service and one Firestore database (MongoDB compatibility) per registry, deployed by `deploy/trqp/deploy.sh <name>` from `deploy/trqp/registries/<name>.json`
+- runs a TRQP 2.0 registry with historical authorization records: each registry has its own repo, `Cognitive-Proof/<name>-trqp`, holding its server (on `@cognitiveproof/cawg-trqp` and its admin plugin: time-aware grants, signed access requests, admin page) and its `registry.json`; one Cloud Run service and one Firestore database (MongoDB compatibility) per registry, deployed by `deploy/trqp/deploy.sh <name>`
 - publishes immutable JSON-LD contexts and SHACL shapes for its credential types
 - authorizes member issuers per credential type
 
