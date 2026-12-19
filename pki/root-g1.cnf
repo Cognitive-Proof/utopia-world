@@ -1,0 +1,17 @@
+# Utopia CAWG Identity Root CA G1. Used once, to self-sign the root:
+#   openssl req -new -x509 -config pki/root-g1.cnf -key <key> -days 3652 -sha256 -set_serial 0x<random> -out pki/utopia-cawg-identity-root-g1.pem
+[req]
+distinguished_name = dn
+prompt = no
+x509_extensions = root
+
+[dn]
+C = XX
+O = Utopia World
+OU = Test: not for production trust
+CN = Utopia CAWG Identity Root CA G1
+
+[root]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
