@@ -104,5 +104,11 @@ gc run deploy "$SERVICE" \
   --add-volume-mount "volume=data,mount-path=/data" \
   --labels "app=utopia-world,service=ca,commit=${COMMIT}"
 
+echo "== Domain mapping"
+# utopia-world.dev is verified in Search Console for the deploying account.
+# DNS (Cloudflare, DNS only): ca CNAME ghs.googlehosted.com.
+gc beta run domain-mappings describe --domain "${ORIGIN#https://}" --region "$REGION" >/dev/null 2>&1 ||
+  gc beta run domain-mappings create --service "$SERVICE" --domain "${ORIGIN#https://}" --region "$REGION"
+
 URL=$(gc run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
 echo "== Deployed: $URL (public origin $ORIGIN)"
