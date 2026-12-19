@@ -1,10 +1,13 @@
-# Builds a service image from its repo's Dockerfile. Used by deploy.sh:
-#   gcloud builds submit <repo> --config deploy/ca/cloudbuild.yaml --substitutions _IMAGE=<image:tag>
+# Builds a service image with Docker. Used by deploy/*/deploy.sh:
+#   gcloud builds submit <dir> --config deploy/cloudbuild.yaml \
+#     --substitutions _IMAGE=<image:tag>[,_DOCKERFILE=<path in dir>]
 # Runs as utopia-builder (the project has no default Compute service account).
 steps:
   - name: gcr.io/cloud-builders/docker
-    args: ["build", "-t", "${_IMAGE}", "."]
+    args: ["build", "-f", "${_DOCKERFILE}", "-t", "${_IMAGE}", "."]
 images: ["${_IMAGE}"]
+substitutions:
+  _DOCKERFILE: Dockerfile
 serviceAccount: projects/utopia-world-identity/serviceAccounts/utopia-builder@utopia-world-identity.iam.gserviceaccount.com
 timeout: 2400s
 options:

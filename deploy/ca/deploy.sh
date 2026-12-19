@@ -60,7 +60,7 @@ if [ -n "$(git -C "$SRC" status --porcelain)" ]; then
 fi
 IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/ca-example-cawg:${COMMIT}
 if ! gc artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
-  gc builds submit "$SRC" --region "$REGION" --config "$HERE/cloudbuild.yaml" \
+  gc builds submit "$SRC" --region "$REGION" --config "$HERE/../cloudbuild.yaml" \
     --substitutions "_IMAGE=$IMAGE"
 fi
 DIGEST=$(gc artifacts docker images describe "$IMAGE" --format 'value(image_summary.digest)')

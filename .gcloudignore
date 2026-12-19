@@ -1,0 +1,10 @@
+# What Cloud Build uploads from this repo (gcloud builds submit).
+.git
+.gitignore
+.DS_Store
+**/node_modules
+site/dist
+site/public/pki
+pki/private/
+*.key
+.env
