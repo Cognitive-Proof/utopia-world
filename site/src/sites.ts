@@ -1,0 +1,144 @@
+/**
+ * Every site in Utopia World. Add a site here when it gets a host, and move
+ * its status along as it ships. `health` is checked from the browser to show
+ * whether a live site answers.
+ */
+
+export type Status = "live" | "building" | "planned";
+
+export type Site = {
+  name: string;
+  host: string;
+  role: string;
+  description: string;
+  status: Status;
+  /** The repo the service comes from. */
+  repo?: string;
+  /** A path that answers when the site is up. */
+  health?: string;
+};
+
+export type Phase = {
+  title: string;
+  goal: string;
+  sites: Site[];
+};
+
+export const phases: Phase[] = [
+  {
+    title: "Phase 1 · Certificates",
+    goal: "Anyone can get a Utopia certificate and sign CAWG identity assertions that validators trust through Utopia's list.",
+    sites: [
+      {
+        name: "Utopia World",
+        host: "utopia-world.dev",
+        role: "Directory",
+        description: "This page: what Utopia is, every site in it, and the trust anchors to load.",
+        status: "building",
+        repo: "Cognitive-Proof/utopia-world",
+      },
+      {
+        name: "Utopia Certificate Authority",
+        host: "ca.utopia-world.dev",
+        role: "Certificate authority",
+        description:
+          "Issues X.509 certificates for CAWG identity assertions to wallets over DIDComm v2: web enrollment, email codes and did:web agents. Publishes its CRL and every certificate it issues.",
+        status: "live",
+        repo: "Cognitive-Proof/ca-example-cawg",
+        health: "/health",
+      },
+      {
+        name: "Utopia Trust List",
+        host: "trust.utopia-world.dev",
+        role: "Trust list",
+        description:
+          "The signed CAWG identity trust list (ETSI TS 119 602, JAdES JWS) naming the roots validators should trust for CAWG identity. Utopia is its scheme operator.",
+        status: "planned",
+        repo: "Cognitive-Proof/c2pa-trust-list-dev",
+      },
+    ],
+  },
+  {
+    title: "Phase 2 · Governance and authorization",
+    goal: "Governing organizations define credential types and authorize member issuers; validators check that authorization over TRQP.",
+    sites: [
+      {
+        name: "Utopia Film Guild",
+        host: "film.utopia-world.dev",
+        role: "Governance authority",
+        description:
+          "Publishes immutable JSON-LD contexts and SHACL shapes for its credential types, and runs a TRQP 2.0 registry with historical authorization records.",
+        status: "planned",
+        repo: "Cognitive-Proof/trust_registry",
+      },
+      {
+        name: "Utopia Music Registry",
+        host: "music.utopia-world.dev",
+        role: "Governance authority",
+        description: "A second authority, so validators handle more than one registry and scope.",
+        status: "planned",
+        repo: "Cognitive-Proof/trust_registry",
+      },
+      {
+        name: "Trusted Registry List",
+        host: "trust.utopia-world.dev",
+        role: "Trust list",
+        description:
+          "A second list from the same pipeline: the recognized authorities, their TRQP endpoints and the credential namespaces they answer for.",
+        status: "planned",
+      },
+      {
+        name: "Utopia Verifier",
+        host: "verify.utopia-world.dev",
+        role: "Verifier",
+        description:
+          "Checks a credential end to end: proof, CAWG binding, SHACL conformance, issuer authorization at issuance time, and status.",
+        status: "planned",
+        repo: "Cognitive-Proof/credential-verifying-service",
+      },
+    ],
+  },
+  {
+    title: "Phase 3 · The rest of the world",
+    goal: "Issuers, status lists and wallets, so every CAWG flow can run inside Utopia.",
+    sites: [
+      {
+        name: "Utopia Ministry of Transportation",
+        host: "dmv.utopia-world.dev",
+        role: "Credential issuer",
+        description: "Issues ISO 18013-5 mobile driving licences over OpenID4VCI.",
+        status: "planned",
+        repo: "Cognitive-Proof/utopia-dmv",
+      },
+      {
+        name: "Utopia Credential Issuer",
+        host: "issuer.utopia-world.dev",
+        role: "Credential issuer",
+        description: "Issues W3C verifiable credentials, including identity claims aggregation credentials, with Bitstring Status List revocation.",
+        status: "planned",
+        repo: "Cognitive-Proof/credential-signing-service",
+      },
+      {
+        name: "Utopia Mediator",
+        host: "mediator.utopia-world.dev",
+        role: "DIDComm mediator",
+        description: "Relays DIDComm messages for wallets that can't be reached directly.",
+        status: "planned",
+        repo: "Cognitive-Proof/didcomm-mediator",
+      },
+    ],
+  },
+];
+
+/** Utopia's root, as published in pki/. */
+export const anchors = [
+  {
+    name: "Utopia CAWG Identity Root CA G1",
+    file: "/pki/utopia-cawg-identity-root-g1.pem",
+    purpose: "Root of CAWG identity certificates from ca.utopia-world.dev",
+    key: "ECDSA P-256 · valid 2026-12-19 to 2036-12-18",
+    sha256Hex:
+      "AA:93:E5:FF:CC:1A:D0:4C:13:70:47:1D:E9:D8:90:B4:9E:F9:14:8D:42:1A:7E:EA:AB:3B:3C:46:7F:04:12:99",
+    sha256B64url: "qpPl_8wa0EwTcEcd6diQtJ75FI1CGn7qqzs8Rn8EEpk",
+  },
+];

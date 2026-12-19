@@ -1,0 +1,16 @@
+{
+  "name": "utopia-world-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "anchors": "node scripts/copy-anchors.mjs",
+    "dev": "npm run anchors && vite",
+    "build": "npm run anchors && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}
