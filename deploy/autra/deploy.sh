@@ -2,6 +2,10 @@
 # Deploys AUTRA, the performers' guild (AUTRA-guild), to Cloud Run at https://autra.utopia-world.dev.
 #
 #   deploy/autra/deploy.sh [path to an AUTRA-guild checkout]
+#   ALWAYS_ON=1 deploy/autra/deploy.sh   # one always-on instance (about $45-65 a month)
+#
+# By default AUTRA is off: it scales to zero and gets CPU only during requests, so it costs nothing
+# idle. A request wakes it, but a DIDComm card exchange may not finish (see Cloud Run below).
 #
 # Safe to re-run. Builds the checkout's HEAD with Cloud Build (the CA's deploy script sets up the
 # builder account and the image repository). Makes, if missing:
@@ -74,9 +78,16 @@ for role in roles/datastore.user roles/datastore.indexAdmin; do
 done
 
 echo "== Cloud Run"
-# One instance, always on: a DIDComm exchange lives in this instance's Askar store (/tmp) from the
-# invitation until the wallet has the card, and Credo sends the offer and the credential from event
-# handlers after the wallet's request has been answered, so the CPU must not be throttled.
+# Issuing needs ALWAYS_ON=1: one instance, always on. A DIDComm exchange lives in this instance's
+# Askar store (/tmp) from the invitation until the wallet has the card, and Credo sends the offer and
+# the credential from event handlers after the wallet's request has been answered, so the CPU must
+# not be throttled.
+if [ "${ALWAYS_ON:-0}" = 1 ]; then
+  SCALING=(--min-instances 1 --max-instances 1 --no-cpu-throttling)
+else
+  SCALING=(--min-instances 0 --max-instances 1 --cpu-throttling)
+fi
+echo "always on: ${ALWAYS_ON:-0}"
 ENVFILE=$(mktemp); trap 'rm -f "$ENVFILE"' EXIT
 cat > "$ENVFILE" <<ENV
 PUBLIC_URL: "https://${DOMAIN}"
@@ -97,8 +108,7 @@ gc run deploy "$SERVICE" \
   --no-invoker-iam-check \
   --port 8080 \
   --cpu 1 --memory 1Gi \
-  --min-instances 1 --max-instances 1 \
-  --no-cpu-throttling \
+  "${SCALING[@]}" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
