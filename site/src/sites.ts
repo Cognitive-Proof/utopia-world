@@ -107,7 +107,7 @@ export const phases: Phase[] = [
         host: "dmv.utopia-world.dev",
         role: "Credential issuer",
         description: "Issues ISO 18013-5 mobile driving licences over OpenID4VCI.",
-        status: "planned",
+        status: "building",
         repo: "Cognitive-Proof/utopia-dmv",
       },
       {
@@ -140,5 +140,13 @@ export const anchors = [
     sha256Hex:
       "AA:93:E5:FF:CC:1A:D0:4C:13:70:47:1D:E9:D8:90:B4:9E:F9:14:8D:42:1A:7E:EA:AB:3B:3C:46:7F:04:12:99",
     sha256B64url: "qpPl_8wa0EwTcEcd6diQtJ75FI1CGn7qqzs8Rn8EEpk",
+  },
+  {
+    name: "Utopia Ministry of Transportation IACA",
+    file: "/pki/utopia-dmv-iaca.pem",
+    purpose: "Root of mobile driving licences (ISO 18013-5 mDL) from dmv.utopia-world.dev",
+    key: "ECDSA P-256 · valid 2026-12-19 to 2036-12-18",
+    sha256Hex: "77:CB:DA:32:11:0E:A7:32:DE:9E:2A:7B:88:44:5B:3A:3C:33:D4:4A:AC:6E:27:E8:DE:C6:7E:62:61:B2:35:82",
+    sha256B64url: "d8vaMhEOpzLenip7iERbOjwz1Eqsbifo3sZ-YmGyNYI",
   },
 ];

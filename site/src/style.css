@@ -399,3 +399,7 @@ span.host {
     padding: 48px 0 40px;
   }
 }
+
+.anchor + .anchor {
+  margin-top: 16px;
+}

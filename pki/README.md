@@ -21,3 +21,23 @@ through Utopia's CAWG identity trust list, not by its name.
 
 Made with [`root-g1.cnf`](root-g1.cnf) and OpenSSL 4.1. To make a new generation (G2), copy the config, change the CN,
 and add the new root to the trust list next to G1 before moving the CA over.
+
+## Utopia Ministry of Transportation IACA
+
+The root of mobile driving licences (ISO/IEC 18013-5 mDL) from `dmv.utopia-world.dev` (utopia-dmv). Wallets add it
+as a trusted issuer. It's separate from the CAWG identity root: one root per purpose.
+
+| | |
+|---|---|
+| File | [`utopia-dmv-iaca.pem`](utopia-dmv-iaca.pem) |
+| Subject | `CN=Utopia Ministry of Transportation IACA, C=UT, O=Utopia Ministry of Transportation` |
+| Key | ECDSA P-256 |
+| Serial | `90B69DB69D870FD8A1930BB36206D2EA` |
+| Valid | 2026-12-19 to 2036-12-18 |
+| Extensions | Basic Constraints `CA:TRUE, pathlen:0` (critical); Key Usage `keyCertSign`, `cRLSign` (critical); Subject Key Identifier; Issuer Alternative Name `https://dmv.utopia-world.dev` |
+| SHA-256 (hex) | `77:CB:DA:32:11:0E:A7:32:DE:9E:2A:7B:88:44:5B:3A:3C:33:D4:4A:AC:6E:27:E8:DE:C6:7E:62:61:B2:35:82` |
+| SHA-256 (base64url) | `d8vaMhEOpzLenip7iERbOjwz1Eqsbifo3sZ-YmGyNYI` |
+
+Made with `scripts/make-pki.ts` in utopia-dmv, with a 1-year document signer under it. In Secret Manager:
+`utopia-dmv-iaca-cert`, `utopia-dmv-ds-cert`, `utopia-dmv-ds-key` (mounted into the service) and `utopia-dmv-iaca-key`
+(not mounted: only for making the next document signer, before 2027-12-19).
