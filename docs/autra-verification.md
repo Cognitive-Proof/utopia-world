@@ -1,0 +1,80 @@
+# AUTRA membership cards and the credential verifier
+
+Dec 19, 2026 · analysis, not yet started
+
+What it would take to deploy [AUTRA-guild](https://github.com/Cognitive-Proof/AUTRA-guild) at
+`autra.utopia-world.dev` and have its membership credential pass
+[credential-verifying-service](https://github.com/Cognitive-Proof/credential-verifying-service).
+
+## What AUTRA issues today
+
+- A W3C VC **1.1** JSON-LD credential, type `AUTRAMembershipCredential`.
+- Signed **`Ed25519Signature2018`** (a linked-data proof) by a **`did:key`** made on first start and kept in Askar
+  (SQLite in `data/`).
+- Terms from an **inline `@vocab`** context (`https://autra.ut/vocab#`). No `credentialSubject.id` (bearer).
+- Delivered over **DIDComm v2**, Issue Credential 2.0, JSON-LD format.
+- The site: Next.js + Express, BetterAuth sign-in, **MongoDB** for users, sessions and cards.
+
+## What the verifier needs
+
+- A **VC-JWT** (JWS). Data Integrity / linked-data proofs are "not in this version".
+- An **`x5c` certificate** in the JWS header: leaf key = signing key, SAN URI = the did:web origin, EKU
+  `documentSigning`, chaining to an anchor on the trust list that was trusted at issuance time.
+- **Pinned** JSON-LD contexts (never fetched; inline contexts fail) and a pinned **SHACL** shape per type.
+- A **TRQP** grant: the authority's registry must say the issuer was authorized for the type at issuance time.
+- `validFrom` / `validUntil` (VC 2.0 names).
+
+| Check | AUTRA today | Result |
+|---|---|---|
+| Format | JSON-LD + LD proof | ✗ the verifier parses JWTs only |
+| Issuer | `did:key`, new if `data/` is lost | signature would pass, but did:key has no origin for a certificate |
+| Trust list | no certificate | ✗ |
+| Context | inline `@vocab`, VC 1.1 context | ✗ `CONTEXT_NOT_ALLOWED` |
+| SHACL | no shape | ✗ no configured type |
+| TRQP | no registry, no grant | ✗ |
+| Validity | `issuanceDate` / `expirationDate` | ignored (the verifier reads `validFrom` / `validUntil`) |
+
+**The wallet sets the direction.** Open Wallet Tauri receives JSON-LD (`aries/ld-proof-vc`) and SD-JWT VC
+(`dc+sd-jwt`). It doesn't take W3C VC-JWT over DIDComm or OpenID4VCI. Moving AUTRA to JWT means changing the wallet
+too, so change the verifier instead.
+
+## Recommended path: keep JSON-LD, extend the verifier
+
+### AUTRA
+
+1. **did:web** `did:web:autra.utopia-world.dev`, served at `/.well-known/did.json`, with the Ed25519 key loaded from
+   Secret Manager (like the DMV's document signer). The issuer DID survives restarts.
+2. **A certificate from the Utopia CA.** ca-example-cawg already certifies a did:web service's key with EKU
+   `documentSigning` and the origin as SAN URI (`enroll-wallet enroll --agent did:web:…`): what the verifier checks.
+   Publish the chain as `x5c` on the key in the DID document.
+3. **Published, immutable context and shape**, e.g.
+   `https://autra.utopia-world.dev/contexts/AUTRAMembership/v1.jsonld` and `…/shapes/AUTRAMembership/v1.ttl`, instead
+   of the inline `@vocab`. The shape pins `membership_category` values, `good_standing` as a boolean, the dates.
+4. **Deploy:** MongoDB on Atlas (free tier, GCP `us-central1`; Cloud Run can't host Mongo). Askar store in `/tmp`
+   (with the key from Secret Manager, a restart only drops open DIDComm connections). Dockerfile, `/health`,
+   `BETTER_AUTH_SECRET` and `WALLET_KEY` in Secret Manager, one warm instance, an `autra` CNAME.
+
+### credential-verifying-service
+
+1. Accept a JSON-LD credential with an embedded proof as well as a JWT; verify `Ed25519Signature2018` against the
+   issuer's did:web `assertionMethod` key.
+2. When there's no JWS header, take the signer certificate from `x5c` on that DID verification method. The
+   trust-list checks stay the same.
+3. Pin the VC 1.1 and Ed25519-2018 contexts; read `issuanceDate` / `expirationDate` for 1.1 credentials.
+4. Config: an `AUTRAMembershipCredential` entry (context, shape, authority, TRQP resource), trusting the Utopia root
+   (mock mode now, Utopia's signed list once it's published).
+5. A Dockerfile; deploy at `verify.utopia-world.dev`.
+
+### Governance
+
+- **TRQP:** someone must grant AUTRA the right to issue the card. Either AUTRA governs itself, or AUTRA National is
+  the authority and its branches (Arcadia, …) are the member issuers, which shows the framework better. Needs a TRQP
+  registry deployed. **Do this first**: a Utopia registry built from
+  [cawg-trqp-verifier-ts](https://github.com/Cognitive-Proof/cawg-trqp-verifer) with its admin plugin
+  (time-aware grants, MongoDB store, admin page).
+- **Trust list:** Utopia's signed CAWG identity list (Phase 1) isn't published yet; until then the verifier trusts the
+  Utopia root directly.
+
+### Alternative
+
+Move AUTRA to VC-JWT: the verifier barely changes, but the wallet would need W3C VC-JWT over DIDComm.
