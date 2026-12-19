@@ -122,6 +122,16 @@ export const phases: Phase[] = [
         health: "/health",
       },
       {
+        name: "AUTRA",
+        host: "autra.utopia-world.dev",
+        role: "Credential issuer",
+        description:
+          "The performers' guild. Members sign up and get a W3C membership card over DIDComm v2, signed by AUTRA's did:web, with a published context and SHACL shape. The Performers Registry authorizes it.",
+        status: "live",
+        repo: "Cognitive-Proof/AUTRA-guild",
+        health: "/health",
+      },
+      {
         name: "Utopia Credential Issuer",
         host: "issuer.utopia-world.dev",
         role: "Credential issuer",

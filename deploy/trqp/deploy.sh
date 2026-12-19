@@ -50,7 +50,8 @@ gc services enable firestore.googleapis.com
 if ! gc firestore databases describe --database "$NAME" >/dev/null 2>&1; then
   gc firestore databases create --database "$NAME" --edition enterprise --location "$REGION" \
     --enable-mongodb-compatible-data-access
-  gc firestore databases update --database "$NAME" --delete-protection
+  # Right after creation Firestore can refuse an update as a concurrent change; try again.
+  retry gc firestore databases update --database "$NAME" --delete-protection
 fi
 UID_=$(gc firestore databases describe --database "$NAME" --format 'value(uid)')
 MONGO_URI="mongodb://${UID_}.${REGION}.firestore.goog:443/${NAME}?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE"
