@@ -50,8 +50,9 @@ verifier takes the chain from the method whose public key matches the proof's.
 
 1. **did:web** `did:web:autra.utopia-world.dev`, served at `/.well-known/did.json`, with the Ed25519 key loaded from
    Secret Manager (like the DMV's document signer). The issuer DID survives restarts.
-2. **A certificate from the Utopia CA.** ca-example-cawg already certifies a did:web service's key with EKU
-   `documentSigning` and the origin as SAN URI (`enroll-wallet enroll --agent did:web:…`): what the verifier checks.
+2. **A certificate from the Utopia CA (done).** Serial `6d8490c1b5715e9ca30a58a32059f688`, EKU `documentSigning`, SAN
+   URI `https://autra.utopia-world.dev/`, issued after did-web proofing (`enroll-wallet enroll --agent did:web:…`),
+   until 2027-12-19. AUTRA's DID document serves the chain as `x5c` on `#key-1-x509` (see `pki/README.md`).
    Publish the chain as `x5c` on the key in the DID document.
 3. **Published, immutable context and shape**, e.g.
    `https://autra.utopia-world.dev/contexts/AUTRAMembership/v1.jsonld` and `…/shapes/AUTRAMembership/v1.ttl`, instead
@@ -59,7 +60,7 @@ verifier takes the chain from the method whose public key matches the proof's.
 4. **Deploy (done):** Cloud Run over a Firestore database with MongoDB compatibility (in place of Atlas). Askar is
    gone: Credo's records and keys are in the same database, so exchanges survive restarts and the service scales to
    zero (CPU only during requests; `/didcomm` answers once the work it started is done). Secrets in Secret Manager,
-   `deploy/autra/deploy.sh`. Waiting on the `autra` CNAME.
+   `deploy/autra/deploy.sh`. Live at `autra.utopia-world.dev`; the smoke test passes against it through the mediator.
 
 ### credential-verifying-service
 

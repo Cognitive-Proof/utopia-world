@@ -41,3 +41,21 @@ as a trusted issuer. It's separate from the CAWG identity root: one root per pur
 Made with `scripts/make-pki.ts` in utopia-dmv, with a 1-year document signer under it. In Secret Manager:
 `utopia-dmv-iaca-cert`, `utopia-dmv-ds-cert`, `utopia-dmv-ds-key` (mounted into the service) and `utopia-dmv-iaca-key`
 (not mounted: only for making the next document signer, before 2027-12-19).
+
+## Issued: AUTRA's document-signing certificate
+
+AUTRA's Ed25519 issuer key (`pki/private/autra/issuer.key`, not in git), certified by the Utopia CA at
+`ca.utopia-world.dev` after did-web proofing (the key is an assertion method of `did:web:autra.utopia-world.dev`).
+AUTRA serves the chain as `x5c` on `#key-1-x509` in its DID document; the deploy reads it from the
+`autra-issuer-certs` secret.
+
+| | |
+|---|---|
+| File | [`autra/6d8490c1b5715e9ca30a58a32059f688.chain.pem`](autra/6d8490c1b5715e9ca30a58a32059f688.chain.pem) (leaf, then the root) |
+| Serial | `6d8490c1b5715e9ca30a58a32059f688` |
+| Subject | `CN=autra.utopia-world.dev, O=NotSSL Example, C=US` |
+| SAN | URI `https://autra.utopia-world.dev/` |
+| Key usage | `digitalSignature` (critical); EKU `documentSigning` (1.3.6.1.5.5.7.3.36) |
+| Valid | 2026-12-19 to 2027-12-19 |
+
+Renew before it expires with `enroll-wallet renew` (ca-example-cawg), then update the secret and redeploy AUTRA.
