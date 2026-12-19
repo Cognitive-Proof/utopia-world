@@ -107,8 +107,9 @@ export const phases: Phase[] = [
         host: "dmv.utopia-world.dev",
         role: "Credential issuer",
         description: "Issues ISO 18013-5 mobile driving licences over OpenID4VCI.",
-        status: "building",
+        status: "live",
         repo: "Cognitive-Proof/utopia-dmv",
+        health: "/health",
       },
       {
         name: "Utopia Credential Issuer",
