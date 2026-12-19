@@ -1,6 +1,6 @@
 # AUTRA membership cards and the credential verifier
 
-Dec 19, 2026 · analysis, not yet started
+Dec 19, 2026 · in progress: AUTRA's side is built (branch `utopia-issuer`), not deployed
 
 What it would take to deploy [AUTRA-guild](https://github.com/Cognitive-Proof/AUTRA-guild) at
 `autra.utopia-world.dev` and have its membership credential pass
@@ -41,6 +41,12 @@ too, so change the verifier instead.
 ## Recommended path: keep JSON-LD, extend the verifier
 
 ### AUTRA
+
+**Built** on AUTRA-guild's `utopia-issuer` branch: steps 1 and 3, plus a Dockerfile and an end-to-end smoke test
+(sign up → card over DIDComm v2 → proof verified against the did:web document). One change from the plan: Credo
+signs `Ed25519Signature2018` only with an `Ed25519VerificationKey2018` method, which can't carry a chain, so the DID
+document lists the key twice, `#key-1` (2018, named by proofs) and `#key-1-x509` (`JsonWebKey2020` with `x5c`). The
+verifier takes the chain from the method whose public key matches the proof's.
 
 1. **did:web** `did:web:autra.utopia-world.dev`, served at `/.well-known/did.json`, with the Ed25519 key loaded from
    Secret Manager (like the DMV's document signer). The issuer DID survives restarts.
