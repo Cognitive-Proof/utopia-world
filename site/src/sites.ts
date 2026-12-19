@@ -63,21 +63,31 @@ export const phases: Phase[] = [
     goal: "Governing organizations define credential types and authorize member issuers; validators check that authorization over TRQP.",
     sites: [
       {
-        name: "Utopia Film Guild",
-        host: "film.utopia-world.dev",
-        role: "Governance authority",
+        name: "Utopia Performers Registry",
+        host: "performers-registry.utopia-world.dev",
+        role: "TRQP registry",
         description:
-          "Publishes immutable JSON-LD contexts and SHACL shapes for its credential types, and runs a TRQP 2.0 registry with historical authorization records.",
+          "Governs who may issue performer credentials (AUTRA membership cards, likeness consent). Answers TRQP authorization queries, including as of a past time, and takes signed access requests.",
+        status: "live",
+        repo: "Cognitive-Proof/cawg-trqp-verifer",
+        health: "/health",
+      },
+      {
+        name: "Utopia Film Registry",
+        host: "film-registry.utopia-world.dev",
+        role: "TRQP registry",
+        description:
+          "A film guild's registry, with its own immutable JSON-LD contexts and SHACL shapes for its credential types.",
         status: "planned",
-        repo: "Cognitive-Proof/trust_registry",
+        repo: "Cognitive-Proof/cawg-trqp-verifer",
       },
       {
         name: "Utopia Music Registry",
-        host: "music.utopia-world.dev",
-        role: "Governance authority",
-        description: "A second authority, so validators handle more than one registry and scope.",
+        host: "music-registry.utopia-world.dev",
+        role: "TRQP registry",
+        description: "Another authority, so validators handle more than one registry and scope.",
         status: "planned",
-        repo: "Cognitive-Proof/trust_registry",
+        repo: "Cognitive-Proof/cawg-trqp-verifer",
       },
       {
         name: "Trusted Registry List",

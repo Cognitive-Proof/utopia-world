@@ -69,9 +69,10 @@ too, so change the verifier instead.
 
 - **TRQP:** someone must grant AUTRA the right to issue the card. Either AUTRA governs itself, or AUTRA National is
   the authority and its branches (Arcadia, …) are the member issuers, which shows the framework better. Needs a TRQP
-  registry deployed. **Do this first**: a Utopia registry built from
-  [cawg-trqp-verifier-ts](https://github.com/Cognitive-Proof/cawg-trqp-verifer) with its admin plugin
-  (time-aware grants, MongoDB store, admin page).
+  registry deployed. **Done:** the Utopia Performers Registry at `https://performers-registry.utopia-world.dev`
+  (authority `did:web:performers-registry.utopia-world.dev`) grants `did:web:autra.utopia-world.dev` the right to
+  `issue` `https://autra.utopia-world.dev/credentials/AUTRAMembership/v1`. The verifier's config maps that authority
+  to the registry's endpoint.
 - **Trust list:** Utopia's signed CAWG identity list (Phase 1) isn't published yet; until then the verifier trusts the
   Utopia root directly.
 

@@ -1,0 +1,26 @@
+{
+  "name": "Utopia Performers Registry",
+  "authority_id": "did:web:performers-registry.utopia-world.dev",
+  "description": "Governs who in Utopia may issue performer credentials: guild membership cards and likeness-consent credentials.",
+  "requestable": [
+    {
+      "authority_id": "did:web:performers-registry.utopia-world.dev",
+      "action": "issue",
+      "resource": "https://autra.utopia-world.dev/credentials/AUTRAMembership/v1"
+    },
+    {
+      "authority_id": "did:web:performers-registry.utopia-world.dev",
+      "action": "issue",
+      "resource": "https://performers-registry.utopia-world.dev/credentials/LikenessConsent/v1"
+    }
+  ],
+  "grants": [
+    {
+      "entity_id": "did:web:autra.utopia-world.dev",
+      "authority_id": "did:web:performers-registry.utopia-world.dev",
+      "action": "issue",
+      "resource": "https://autra.utopia-world.dev/credentials/AUTRAMembership/v1",
+      "evidence": ["AUTRA National: the performers' guild, charter member of the registry"]
+    }
+  ]
+}

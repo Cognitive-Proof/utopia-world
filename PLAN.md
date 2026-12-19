@@ -78,11 +78,13 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
 
 ## Phase 2: governance and authorization
 
-This phase follows the 19 Dec 2026 proposal. Utopia gets one or more governing organizations, for example a Utopia Film Guild and a Utopia Music Registry. Each one:
+This phase follows the 19 Dec 2026 proposal. Utopia has several governing organizations, each with its own TRQP registry at `<name>-registry.utopia-world.dev`. Each one:
 
-- publishes immutable JSON-LD contexts and SHACL shapes under its own host (`film.utopia-world.dev/contexts/...`)
-- runs a TRQP 2.0 registry with historical authorization records (`trust_registry`, `trqp/`)
+- runs a TRQP 2.0 registry with historical authorization records: `cawg-trqp-verifier-ts`'s `scripts/start_registry.ts` (admin plugin: time-aware grants, signed access requests, admin page), one Cloud Run service and one Firestore database (MongoDB compatibility) per registry, deployed by `deploy/trqp/deploy.sh <name>` from `deploy/trqp/registries/<name>.json`
+- publishes immutable JSON-LD contexts and SHACL shapes for its credential types
 - authorizes member issuers per credential type
+
+**Live:** the Utopia Performers Registry (`performers-registry`), which authorizes AUTRA to issue its membership card (see `docs/autra-verification.md`). Planned: film and music registries.
 
 The trusted registry list is a second list in Utopia's own pipeline, next to Phase 1's list, under the same signer. Then the verifier (`credential-verifying-service`) runs the full §9 procedure. The first scenario is `cawg-test-net`'s milestone: authorize → verify → withdraw → verify again, including issuance before and after the withdrawal.
 
