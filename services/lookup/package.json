@@ -1,0 +1,23 @@
+{
+  "name": "utopia-lookup",
+  "private": true,
+  "description": "Utopia World's shared C2PA soft-binding repository (lookup.utopia-world.dev)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@cognitiveproof/softbinding-api-plugin-c2pa-manifest": "^1.0.1",
+    "@cognitiveproof/softbinding-api-plugin-excerpt": "^0.2.0",
+    "@cognitiveproof/softbinding-api-plugin-gcp-bucket": "^1.0.1",
+    "@cognitiveproof/softbinding-api-plugin-google-service-account-auth": "^1.0.0",
+    "@cognitiveproof/softbinding-api-plugin-mongodb": "^1.0.3",
+    "@cognitiveproof/softbinding-api-plugin-vsmark": "^1.1.0",
+    "@cognitiveproof/softbinding-api-server": "^3.1.0",
+    "express": "^4.22.3",
+    "mongodb": "^7.10.1"
+  }
+}
