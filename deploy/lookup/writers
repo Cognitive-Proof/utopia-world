@@ -1,3 +1,4 @@
 # Service accounts that may store manifests, bindings and originals in the lookup service, one per line.
 # These are the Cloud Run identities of the signers (c2pa-signing-service with SOFT_BINDING_AUTH=google),
 # e.g. utopia-type-o-runtime@utopia-world-identity.iam.gserviceaccount.com. Redeploy after changing it.
+utopia-type-o-runtime@utopia-world-identity.iam.gserviceaccount.com
