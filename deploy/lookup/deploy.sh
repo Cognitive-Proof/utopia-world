@@ -81,9 +81,10 @@ done
 
 echo "== Writers"
 SCOPES='["store:manifests","store:bindings","store:originals","fetch:manifests"]'
-ACCOUNTS=$(grep -v '^\s*#' "$HERE/writers" | grep -v '^\s*$' | python3 -c "
+ACCOUNTS=$(python3 -c "
 import json, sys
-print(json.dumps({line.strip(): json.loads(sys.argv[1]) for line in sys.stdin}))" "$SCOPES")
+lines = (l.strip() for l in open(sys.argv[2]))
+print(json.dumps({l: json.loads(sys.argv[1]) for l in lines if l and not l.startswith('#')}))" "$SCOPES" "$HERE/writers")
 echo "$ACCOUNTS"
 
 echo "== Cloud Run"
