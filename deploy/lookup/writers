@@ -2,3 +2,4 @@
 # These are the Cloud Run identities of the signers (c2pa-signing-service with SOFT_BINDING_AUTH=google),
 # e.g. utopia-type-o-runtime@utopia-world-identity.iam.gserviceaccount.com. Redeploy after changing it.
 utopia-type-o-runtime@utopia-world-identity.iam.gserviceaccount.com
+utopia-newspaper-runtime@utopia-world-identity.iam.gserviceaccount.com
