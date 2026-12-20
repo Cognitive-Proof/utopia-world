@@ -4,8 +4,7 @@
 #
 #   deploy/newspaper/deploy.sh
 #
-# Contributors submit a text (and photo); a wallet holding a Utopia CA certificate for the submitted email
-# consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
+# Contributors submit a text (and photo); a wallet holding a certificate for the submitted email consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
 # (lookup.utopia-world.dev), which it writes to as utopia-newspaper-runtime: that account must be in
 # deploy/lookup/writers.
 #
@@ -14,10 +13,16 @@
 #     signs in with its own identity (OIDC)
 #   - a private bucket for post files (the signed article, manifests, photo and the private submission
 #     ZIP), mounted at /data/posts
-#   - the secrets newspaper-c2pa-cert-chain and newspaper-c2pa-private-key, from the newspaper's *test*
-#     claim signer in utopia-newspaper/pki (made by its scripts/make-pki.sh)
+#   - secrets from the newspaper's *test* PKI in utopia-newspaper/pki (made by its scripts/make-pki.sh):
+#     newspaper-c2pa-cert-chain and newspaper-c2pa-private-key (the C2PA claim signer),
+#     newspaper-agent-chain and newspaper-agent-key (the publisher's cawg.publisher identity and consent
+#     credential issuer), and newspaper-cawg-root (the CAWG root for the publisher and the wallets)
 #   - the service account utopia-newspaper-runtime, limited to those
-# and uses utopia-cawg-root (made by deploy/type-o) as the wallets' trust root.
+#
+# For now the newspaper runs on its own test CAWG root, not the Utopia root: its publisher certificate comes
+# from that test root, and the test wallet (did-com-o-tron's test-agent --pki utopia-newspaper/pki) holds
+# a participant@example.com certificate from it. Moving to the Utopia root needs a Utopia CA certificate for
+# the publisher key, as AUTRA has.
 #
 # Consent sessions live in memory and run while the page waits: one instance, session affinity, CPU
 # always allocated while it runs. It still scales to zero.
@@ -74,11 +79,14 @@ secret() { # name file
 }
 secret newspaper-c2pa-cert-chain "$PKI/claim-signer.chain.pem"
 secret newspaper-c2pa-private-key "$PKI/claim-signer.key"
+secret newspaper-agent-chain "$PKI/agent.chain.pem"
+secret newspaper-agent-key "$PKI/agent.key"
+secret newspaper-cawg-root "$PKI/cawg-root.pem"
 
 echo "== Service account"
 gc iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1 ||
   gc iam service-accounts create "$SA" --display-name "Utopia Newspaper (Cloud Run)"
-for s in newspaper-c2pa-cert-chain newspaper-c2pa-private-key utopia-cawg-root; do
+for s in newspaper-c2pa-cert-chain newspaper-c2pa-private-key newspaper-agent-chain newspaper-agent-key newspaper-cawg-root; do
   retry gc secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -104,6 +112,8 @@ C2PA_CERT_CHAIN_FILE: "/secrets/c2pa-chain/chain.pem"
 C2PA_PRIVATE_KEY_FILE: "/secrets/c2pa-key/key.pem"
 STORE_ORIGINALS_ENABLED: "true"
 CAWG_ROOT_FILE: "/secrets/cawg-root/root.pem"
+AGENT_CHAIN_FILE: "/secrets/agent-chain/chain.pem"
+AGENT_KEY_FILE: "/secrets/agent-key/key.pem"
 ENV
 gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -117,7 +127,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
-  --set-secrets "/secrets/c2pa-chain/chain.pem=newspaper-c2pa-cert-chain:latest,/secrets/c2pa-key/key.pem=newspaper-c2pa-private-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest" \
+  --set-secrets "/secrets/c2pa-chain/chain.pem=newspaper-c2pa-cert-chain:latest,/secrets/c2pa-key/key.pem=newspaper-c2pa-private-key:latest,/secrets/cawg-root/root.pem=newspaper-cawg-root:latest,/secrets/agent-chain/chain.pem=newspaper-agent-chain:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest" \
   --clear-volumes --clear-volume-mounts \
   --add-volume "name=posts,type=cloud-storage,bucket=${BUCKET},mount-options=uid=65534;gid=65534"  \
   --add-volume-mount "volume=posts,mount-path=/data/posts" \
