@@ -60,6 +60,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
         <li><strong>A root, on a list.</strong> The Utopia root CA is published on Utopia's signed CAWG identity trust list. Validators trust the list's signer, not the root's name.</li>
         <li><strong>A certificate, in a wallet.</strong> A person or service proves who they are to the Utopia CA and gets an X.509 certificate for a key that never leaves their wallet.</li>
         <li><strong>An identity, on an asset.</strong> The wallet signs a CAWG identity assertion in a C2PA manifest.</li>
+        <li><strong>A lookup, for copies.</strong> Apps store each manifest in a shared lookup service with the content's watermark and fingerprints, so a copy that has lost its manifest can still be traced back to it.</li>
         <li><strong>A check, against the list.</strong> A validator follows the chain to a root on the list, checks revocation, and later asks TRQP whether a credential's issuer was authorized.</li>
       </ol>
     </section>

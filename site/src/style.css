@@ -141,7 +141,7 @@ h2 {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
 }
 
@@ -382,10 +382,13 @@ span.host {
   flex-wrap: wrap;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .flow {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 860px) {
   .anchor {
     grid-template-columns: 1fr;
   }

@@ -34,7 +34,7 @@ export const phases: Phase[] = [
         host: "utopia-world.dev",
         role: "Directory",
         description: "This page: what Utopia is, every site in it, and the trust anchors to load.",
-        status: "building",
+        status: "live",
         repo: "Cognitive-Proof/utopia-world",
       },
       {
@@ -126,7 +126,7 @@ export const phases: Phase[] = [
         host: "autra.utopia-world.dev",
         role: "Credential issuer",
         description:
-          "The performers' guild. Members sign up and get a W3C membership card over DIDComm v2, signed by AUTRA's did:web, with a published context and SHACL shape. The Performers Registry authorizes it.",
+          "The performers' guild. Members sign up and get a W3C membership card over DIDComm v2, signed by AUTRA's did:web, with a published context and SHACL shape. Its signing key also holds a Utopia CA certificate, and the Performers Registry authorizes it.",
         status: "live",
         repo: "Cognitive-Proof/AUTRA-guild",
         health: "/health",
@@ -146,6 +146,52 @@ export const phases: Phase[] = [
         description: "Relays DIDComm messages for wallets that can't be reached directly.",
         status: "planned",
         repo: "Cognitive-Proof/didcomm-mediator",
+      },
+    ],
+  },
+  {
+    title: "Phase 4 · Provenance in use",
+    goal: "Apps that sign what people make with C2PA manifests and CAWG identity, and a shared lookup that traces a copy back to its manifest.",
+    sites: [
+      {
+        name: "Utopia Lookup",
+        host: "lookup.utopia-world.dev",
+        role: "Soft-binding repository",
+        description:
+          "Where Utopia's apps store each manifest, its signed original and the text's watermark and excerpt fingerprints. Anyone can look up a copied text, by its invisible watermark or a dozen of its words, and fetch the manifest it came from.",
+        status: "live",
+        repo: "Cognitive-Proof/c2pa-soft-binding-server",
+        health: "/health",
+      },
+      {
+        name: "Type-O",
+        host: "type-o.utopia-world.dev",
+        role: "Text editor",
+        description:
+          "A plain-text editor that signs what you write with a C2PA manifest and an invisible watermark, and stores it in Utopia Lookup. A wallet with a Utopia certificate can sign as the text's creator. Paste any text to find where it came from.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-type-o",
+        health: "/health",
+      },
+      {
+        name: "PixelPusher",
+        host: "pixelpusher.utopia-world.dev",
+        role: "Image editor",
+        description:
+          "A pixel-art editor that exports images with an embedded C2PA manifest. A wallet with a Utopia certificate can add its CAWG identity over DIDComm.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-pixelpusher",
+        health: "/api/health",
+      },
+      {
+        name: "Utopia Newspaper",
+        host: "newspaper.utopia-world.dev",
+        role: "Publisher",
+        description:
+          "Contributors submit signed text and photos; their wallet consents to publication with a CAWG consent credential; the paper publishes it under its own C2PA manifest, linked to the contributor's, and stores it in Utopia Lookup.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-newspaper",
+        health: "/api/posts",
       },
     ],
   },
