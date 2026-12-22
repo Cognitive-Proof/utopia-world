@@ -148,7 +148,7 @@ retry gc run deploy "$SERVICE" \
   --port 8080 \
   --cpu 1 --memory 1Gi \
   --min-instances 0 --max-instances 1 \
-  --cpu-throttling \
+  --cpu-throttling --cpu-boost \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
   --set-secrets "$SET_SECRETS" \
