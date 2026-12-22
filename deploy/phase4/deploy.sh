@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys one of the Phase 4 services built on @utopia/didcomm-kit to Cloud Run.
+# Deploys one of the Phase 4 services built on @cognitive-proof/didcomm-kit to Cloud Run.
 #
 #   deploy/phase4/deploy.sh citizens|id|hospital|store
 #
@@ -8,9 +8,10 @@
 #   hospital  utopia-hospital      https://hospital.utopia-world.dev   (after id: they share a client secret)
 #   store     utopia-health-store  https://store.utopia-world.dev
 #
-# Safe to re-run. Builds the committed HEADs of the service and of ../utopia-didcomm-kit (git archive). Makes, if
-# missing: a Firestore Enterprise database with MongoDB compatibility, a service account limited to that database and
-# this service's secrets, and the secrets, generated straight into Secret Manager. Scales to zero, one instance at most.
+# Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages, with the
+# token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
+# with MongoDB compatibility, a service account limited to that database and this service's secrets, and those secrets,
+# generated straight into Secret Manager. Scales to zero, one instance at most.
 #
 # Never replace once in use: utopia-id-subject-secret (every citizen would become a new user at every app), the
 # *-wallet-key secrets (the DIDComm keys in the database become unreadable) and the *-issuer-key secrets.
@@ -95,19 +96,22 @@ SA=utopia-${NAME}-runtime
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 
 echo "== Image"
-for r in "$SRC" utopia-didcomm-kit; do
-  if [ -n "$(git -C "$GH/$r" status --porcelain --untracked-files=no)" ]; then
-    echo "$GH/$r has uncommitted changes; commit them first" >&2; exit 1
-  fi
-done
+if [ -n "$(git -C "$GH/$SRC" status --porcelain --untracked-files=no)" ]; then
+  echo "$GH/$SRC has uncommitted changes; commit them first" >&2; exit 1
+fi
 COMMIT=$(git -C "$GH/$SRC" rev-parse --short=12 HEAD)
-KIT=$(git -C "$GH/utopia-didcomm-kit" rev-parse --short=12 HEAD)
-IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${SRC}:${COMMIT}-kit-${KIT}
+IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${SRC}:${COMMIT}
 if ! gc artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
-  mkdir -p "$TMP/ctx/app" "$TMP/ctx/kit"
-  git -C "$GH/$SRC" archive HEAD | tar -x -C "$TMP/ctx/app"
-  git -C "$GH/utopia-didcomm-kit" archive HEAD | tar -x -C "$TMP/ctx/kit"
-  gc builds submit "$TMP/ctx" --region "$REGION" --config "$HERE/../cloudbuild-kit.yaml" --substitutions "_IMAGE=$IMAGE"
+  # A GitHub token (classic) with read:packages and nothing else, put there by hand once:
+  #   gcloud --project utopia-world-identity secrets create github-packages-token --replication-policy automatic --data-file=-
+  gc secrets describe github-packages-token >/dev/null 2>&1 ||
+    { echo "no secret github-packages-token: see the comment in $0" >&2; exit 1; }
+  retry gc secrets add-iam-policy-binding github-packages-token \
+    --member "serviceAccount:utopia-builder@${PROJECT}.iam.gserviceaccount.com" \
+    --role roles/secretmanager.secretAccessor >/dev/null
+  mkdir -p "$TMP/ctx"
+  git -C "$GH/$SRC" archive HEAD | tar -x -C "$TMP/ctx"
+  gc builds submit "$TMP/ctx" --region "$REGION" --config "$HERE/../cloudbuild-packages.yaml" --substitutions "_IMAGE=$IMAGE"
 fi
 DIGEST=$(gc artifacts docker images describe "$IMAGE" --format 'value(image_summary.digest)')
 echo "image $IMAGE@$DIGEST"

@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 const at = (...p: string[]) => path.join(path.resolve(import.meta.dirname, '../..'), ...p)
-const { createWallet } = await import(at('utopia-didcomm-kit/dist/wallet.js'))
+const { createWallet } = await import(at('utopia-id/node_modules/@cognitive-proof/didcomm-test-wallet/dist/index.js'))
 const { chromium } = await import(at('utopia-id/node_modules/playwright/index.mjs'))
 const { OFFICE, ID, HOSPITAL, STORE } = { OFFICE: 'https://citizens.utopia-world.dev', ID: 'https://id.utopia-world.dev', HOSPITAL: 'https://hospital.utopia-world.dev', STORE: 'https://store.utopia-world.dev' }
 const mediatorInvitation = readFileSync(process.env.MEDIATOR_INVITATION_FILE!, 'utf8').trim()

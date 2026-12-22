@@ -8,7 +8,7 @@ before changing a contract. `phase-4-sd-prototype.mjs` is a working issue → di
 | Piece | Folder (sibling of utopia-world) | Host | Dev port |
 |---|---|---|---|
 | Verifier v2, and P-256 leaves in the CA | `credential-verifying-service`, `ca-example-cawg` | `verify.` | 4105 |
-| DIDComm kit and headless wallet | `utopia-didcomm-kit` | none | |
+| DIDComm kit and headless wallet | `utopia-didcomm-kit` | GitHub Packages (private) | |
 | Citizenship Office and its registry | `utopia-citizenship`, `citizenship-registry-trqp` | `citizens.`, `citizenship-registry.` | 4101, 4106 |
 | Utopia ID | `utopia-id` | `id.` | 4102 |
 | Hospital and the health registry | `utopia-hospital`, `health-registry-trqp` | `hospital.`, `health-registry.` | 4103, 4107 |
@@ -50,7 +50,9 @@ digits of your dev port (citizens 27101).
 ## DIDComm v2
 
 Out-of-band 2.0 invitation → the wallet connects → Issue Credential 2.0 or Present Proof 2.0, with these attachment
-formats (JSON), implemented as Credo format services in the kit:
+formats (JSON), implemented as Credo format services in the kit. The kit's `FORMATS.md` defines them, with the prefix
+`cognitive-proof/`. The services still start exchanges with the earlier prefix, `utopia/`, which is all that Bifold and the
+desktop wallet know (`formatNames` in the kit):
 
 - `utopia/sd-vc-offer@v1`: `{ "credential": <unsigned, no subject id>, "challenge", "domain" }`
 - `utopia/sd-vc-request@v1`: a presentation (below) with no credentials: proves control of the holder DID to be bound
@@ -64,12 +66,12 @@ The wallet shows the reason and the fields before it answers, and reveals nothin
 
 `domain` is a single string.
 
-### The kit (`@utopia/didcomm-kit`, TypeScript, used as `file:../utopia-didcomm-kit`)
+### The kit (`@cognitive-proof/didcomm-kit`, TypeScript, a private package on GitHub Packages)
 
 Generalized from AUTRA-guild `lib/credo-mongo.ts`, `lib/issuer.ts` and `scripts/mediator-route.ts`.
 
 ```ts
-createAgent({ app, publicUrl, db, walletKey, label, contexts }): Promise<UtopiaAgent>   // mounts /didcomm and /.well-known/did.json
+createAgent({ app, publicUrl, db, walletKey, label, contexts }): Promise<KitAgent>      // mounts /didcomm and /.well-known/did.json
 agent.offerCredential({ credential, onState }): Promise<{ id, invitationUrl }>          // onState: connected | offered | issued | declined | failed
 agent.requestPresentation({ query, domain, onResult }): Promise<{ id, invitationUrl }>  // onResult: { id, presentation, challenge, domain, connectionId } | { id, declined: true }
 agent.requestPresentation({ …, connectionId })                                          // on an open connection: no invitation
@@ -80,7 +82,7 @@ createStatusList({ db, issuer, url, sign }): { allocate(), revoke(index), creden
 
 `onState` and `onResult` are registered at startup by exchange kind, and exchanges are in the database, so they
 survive restarts. Nothing in the kit expires by itself: a service that says it keeps nothing calls `forget` when an
-exchange ends and clears abandoned ones on a timer. The store and Utopia ID do. The kit's CLI, `utopia-wallet`, is the headless holder: `accept <invitation>`, `list`,
+exchange ends and clears abandoned ones on a timer. The store and Utopia ID do. `@cognitive-proof/didcomm-test-wallet` is the headless holder, a library and a command: `accept <invitation>`, `list`,
 `present <invitation> [--decline]`, through a mediator with `MEDIATOR_INVITATION` or directly on localhost.
 
 ## Verifier
@@ -124,7 +126,8 @@ unverified, and never sends to it. The hospital asks for `openid profile citizen
 
 ## Every service
 
-The kit is a sibling folder, so images are built with it as a second context: `--build-context kit=../utopia-didcomm-kit`.
+The kit is a private package: `npm install` and image builds need `NODE_AUTH_TOKEN`, a GitHub token with `read:packages`
+(`docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN`; in Cloud Build, the secret `github-packages-token`).
 All of them together are tested by [e2e](../e2e/README.md).
 
 The rules in PLAN.md ("What every service repo must provide"). State in MongoDB, able to run on Firestore's MongoDB
