@@ -104,6 +104,8 @@ IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${SRC}:${COMMIT}
 if ! gc artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
   # A GitHub token (classic) with read:packages and nothing else, put there by hand once:
   #   gcloud --project utopia-world-identity secrets create github-packages-token --replication-policy automatic --data-file=-
+  # The one stored on 2026-12-22 EXPIRES ON 2027-03-22; builds fail from then on (what is running isn't affected).
+  # Replace it with `secrets versions add github-packages-token --data-file=-`.
   gc secrets describe github-packages-token >/dev/null 2>&1 ||
     { echo "no secret github-packages-token: see the comment in $0" >&2; exit 1; }
   retry gc secrets add-iam-policy-binding github-packages-token \
