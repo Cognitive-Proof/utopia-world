@@ -2,9 +2,9 @@
 # Deploys the Utopia Verifier (Cognitive-Proof/credential-verifying-service) to Cloud Run at
 # https://verify.utopia-world.dev, with its config/verifier.utopia.yaml.
 #
-#   deploy/verify/deploy.sh
+#   deploy/verify/deploy.sh [path to a credential-verifying-service checkout]
 #
-# Builds the sibling checkout ../credential-verifying-service at its committed HEAD (git archive, so nothing
+# Builds the checkout (default: the sibling ../credential-verifying-service) at its committed HEAD (git archive, so nothing
 # uncommitted goes in). It keeps no state and needs no secrets: contexts, shapes and the Utopia root are pinned
 # in its config; DID documents and TRQP answers are fetched per request. Safe to re-run. Scales to zero.
 set -euo pipefail
@@ -17,7 +17,7 @@ REPO=utopia
 SA=utopia-verify-runtime
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 HERE=$(cd "$(dirname "$0")" && pwd)
-SRC=$(cd "$HERE/../../../credential-verifying-service" && pwd)
+SRC=${1:-$(cd "$HERE/../../../credential-verifying-service" && pwd)}
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 

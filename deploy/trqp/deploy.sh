@@ -76,7 +76,8 @@ echo "== Cloud Run"
 # so it goes in through an env-vars file.
 ENVFILE=$(mktemp); trap 'rm -f "$ENVFILE"' EXIT
 printf 'MONGO_URI: "%s"\nMONGO_DB_NAME: "%s"\n' "$MONGO_URI" "$NAME" > "$ENVFILE"
-gc run deploy "$NAME" \
+# New database access takes a minute or two to work, and the service needs it to start.
+retry gc run deploy "$NAME" \
   --region "$REGION" \
   --image "${IMAGE%:*}@${DIGEST}" \
   --service-account "$SA_EMAIL" \
