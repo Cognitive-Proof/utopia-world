@@ -96,6 +96,35 @@ The trusted registry list is a second list in Utopia's own pipeline, next to Pha
 - A headless credo-ts wallet runs automated scenarios.
 - Desktop and mobile wallets (`macawg-wallet`, `bifold-wallet`) connect from outside.
 
+## Phase 4: citizens, login, health
+
+Decided 22 Dec 2026. **Every wallet exchange in this phase uses DIDComm v2** (as AUTRA does), through the mediator for
+wallets that can't be reached directly. Build in this order:
+
+1. **Verifier** (`credential-verifying-service`, `verify.utopia-world.dev`). One place that checks a presentation:
+   proof and holder binding, JSON-LD context and SHACL shape, issuer authorization over TRQP at issuance time,
+   revocation (Bitstring Status List) and expiry. The login service and the store use it rather than each verifying.
+2. **Citizen Card** (Utopia Citizenship Office). A W3C credential like the DMV's licence: name, date of birth, photo,
+   citizen number, issue and expiry dates. Selective disclosure, so a holder can show only what's asked (a login needs
+   the citizen number, not the photo). Revocable through a status list. Citizenship is self-declared; the card says so.
+   A citizenship registry (TRQP) authorizes the office to issue it.
+3. **Utopia ID** (`id.utopia-world.dev`). An OpenID Connect provider for the Better Auth apps (each adds the generic
+   OAuth plugin; no other code). Its login step is a Citizen Card presentation over DIDComm v2, checked by the
+   verifier. Conditions:
+   - a proven OpenID Connect library, not our own: PKCE, exact redirect URIs, signed ID tokens, published keys
+   - a different subject per app for the same citizen, and only the claims each app's scopes ask for
+   - accounts keyed on the citizen number, with the presentation signed by the key the card is bound to (a new
+     wallet is not a new person)
+   - pending logins kept in the database, not memory, so they survive restarts
+   - revocation and expiry checked at every login
+4. **Utopia Hospital** (Better Auth, logs in with Utopia ID). A citizen requests tests; each result is its own
+   credential (so a holder can show one), bound to the citizen card's holder, with an expiry. The joke: every range is
+   the documented **survivable extreme** for a human (body temperature and the like), with sources: accurate, and
+   useless. Marked as test data. A health registry (TRQP) authorizes the hospital to issue lab results.
+5. **Utopia Health Food Store.** Asks for a lab-result credential, checks it with the verifier (including that the
+   hospital was authorized), and recommends what everyone needs anyway: food and water. Shows what it asks for and why;
+   keeps nothing. Works without an account.
+
 ## What every service repo must provide
 
 | | |
