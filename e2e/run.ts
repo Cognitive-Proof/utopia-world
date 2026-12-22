@@ -9,7 +9,8 @@ import path from 'node:path'
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const at = (...p: string[]) => path.join(ROOT, ...p)
 const VERIFIER = process.env.VERIFIER_DIR ?? at('credential-verifying-service-v2')
-const { createWallet } = await import(at('utopia-didcomm-kit/dist/wallet.js'))
+// WALLET=bifold: Bifold's own agent code instead of the kit's wallet (see README.md for how to start it)
+const { createWallet } = await import(process.env.WALLET === 'bifold' ? at('bifold-wallet/e2e/didcomm-v2/src/support/utopia-wallet.ts') : at('utopia-didcomm-kit/dist/wallet.js'))
 const { chromium } = await import(at('utopia-id/node_modules/playwright/index.mjs'))
 const { MongoClient } = await import(at('utopia-id/node_modules/mongodb/lib/index.js'))
 const YAML = await import(path.join(VERIFIER, 'node_modules/yaml/dist/index.js'))
@@ -49,7 +50,7 @@ async function service(name: string, folder: string, port: number, entry: string
   const child = spawn(process.execPath, ['--import', 'tsx', entry], {
     cwd: at(folder),
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'development', PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, ...env },
+    env: { PATH: process.env.PATH, HOME: process.env.REAL_HOME ?? process.env.HOME, NODE_ENV: 'development', PORT: String(port), PUBLIC_URL: `http://localhost:${port}`, ...env },
   })
   const entryOf = { name, child, output: '' }
   children.push(entryOf)
@@ -128,6 +129,13 @@ try {
   await service('hospital', 'utopia-hospital', P.hospital, 'server.ts', { ...db('hospital'), BETTER_AUTH_SECRET: secret(), WALLET_KEY: secret(), ADMIN_TOKEN: staffToken, UTOPIA_ID_ISSUER: url(P.id), UTOPIA_ID_CLIENT_SECRET: clientSecret, VERIFIER_URL: url(P.verifier), RESULT_DELAY_SECONDS: '1', ...(await identity('Utopia Hospital', 'hospital.utopia-world.dev')) })
   await service('store', 'utopia-health-store', P.store, 'server.ts', { ...db('store'), WALLET_KEY: secret(), VERIFIER_URL: url(P.verifier) })
   console.log('everything is up\n')
+  // SERVE=<file>: leave it running for a wallet app, with this run's staff tokens in the file, until interrupted
+  if (process.env.SERVE) {
+    writeFileSync(process.env.SERVE, JSON.stringify({ officeToken, staffToken, hosts }), { mode: 0o600 })
+    await new Promise((r) => (process.once('SIGINT', r), process.once('SIGTERM', r)))
+    rmSync(process.env.SERVE, { force: true })
+    throw new Error('stopped')
+  }
 
   const chrome = await chromium.launch()
   browsers.push(chrome)
@@ -233,6 +241,12 @@ try {
   const refusal = await until('the refusal', async () => { const t = await refused.page.locator('body').innerText(); return /revoked/i.test(t) && t })
   await shot(refused.page, '6-login-revoked')
   check('Utopia ID refuses the revoked card', refusal && refused.page.url().startsWith(url(P.id)), refused.page.url())
+
+  if (ada.wallet.revoked) {
+    const marked = await ada.wallet.revoked()
+    check('Ada\'s wallet marks her card and result as revoked', marked.length === 2 && (await ada.wallet.credentials()).length === 2, marked)
+    check('and Eve\'s wallet marks nothing', (await eve.wallet.revoked()).length === 0)
+  }
 
   // ---- What is left behind ----
   const storeDb = mongo.db(`${run}-store`)
