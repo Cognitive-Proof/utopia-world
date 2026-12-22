@@ -24,9 +24,12 @@ digits of your dev port (citizens 27101).
   The wallet holds the base proof and presents a derived one; a base proof is never presented.
 - **Always disclosed** (mandatory pointers): `/issuer`, `/validFrom`, `/validUntil`, `/credentialStatus`,
   `/credentialSubject/id`. `@context` and `type` are always shown too. Everything else is the holder's choice.
+- **Plain JSON-LD only:** `@context` is exactly the VC 2.0 context, then the type's own. Terms spelled as full IRIs, or
+  extra or nested contexts, are refused (`JSONLD_NOT_PLAIN`): they could hide a field such as the expiry.
 - **Holder:** `credentialSubject.id` is the holder's Ed25519 `did:key`.
 - **Status:** `BitstringStatusListEntry`, purpose `revocation`. Each issuer publishes its own list as a signed
   `BitstringStatusListCredential` (`eddsa-rdfc-2022` or `ecdsa-rdfc-2019`, by a key under its `assertionMethod`), with random indexes. Revocation is one-way.
+  The list's `id` equals its URL, on the issuer's own host with no redirects, and it has at least 131,072 entries.
 - **Certificate:** the issuer's DID document also lists `#key-1-x509`, a `JsonWebKey` with the same P-256 key and `x5c`
   from the Utopia CA.
 - **Shapes:** two SHACL files per type. `full` is what the issuer checks before signing. `presentation` is what the
@@ -59,6 +62,8 @@ formats (JSON), implemented as Credo format services in the kit:
 
 The wallet shows the reason and the fields before it answers, and reveals nothing that wasn't asked for.
 
+`domain` is a single string.
+
 ### The kit (`@utopia/didcomm-kit`, TypeScript, used as `file:../utopia-didcomm-kit`)
 
 Generalized from AUTRA-guild `lib/credo-mongo.ts`, `lib/issuer.ts` and `scripts/mediator-route.ts`.
@@ -68,12 +73,14 @@ createAgent({ app, publicUrl, db, walletKey, label, contexts }): Promise<UtopiaA
 agent.offerCredential({ credential, onState }): Promise<{ id, invitationUrl }>          // onState: connected | offered | issued | declined | failed
 agent.requestPresentation({ query, domain, onResult }): Promise<{ id, invitationUrl }>  // onResult: { id, presentation, challenge, domain, connectionId } | { id, declined: true }
 agent.requestPresentation({ …, connectionId })                                          // on an open connection: no invitation
-agent.offerCredential({ …, connectionId })
+agent.offerCredential({ …, connectionId, holder })                                      // refuses any other wallet
+agent.forget(id), agent.forgetOlderThan(date)                                           // delete all that is kept for an exchange
 createStatusList({ db, issuer, url, sign }): { allocate(), revoke(index), credential() }
 ```
 
 `onState` and `onResult` are registered at startup by exchange kind, and exchanges are in the database, so they
-survive restarts. The kit's CLI, `utopia-wallet`, is the headless holder: `accept <invitation>`, `list`,
+survive restarts. Nothing in the kit expires by itself: a service that says it keeps nothing calls `forget` when an
+exchange ends and clears abandoned ones on a timer. The store and Utopia ID do. The kit's CLI, `utopia-wallet`, is the headless holder: `accept <invitation>`, `list`,
 `present <invitation> [--decline]`, through a mediator with `MEDIATOR_INVITATION` or directly on localhost.
 
 ## Verifier
@@ -88,7 +95,8 @@ POST /verify-presentation
 ```
 
 `verified` needs the holder's proof, challenge and domain to match, every credential to verify, every
-`credentialSubject.id` to equal `holder`, and every expected type to be present. `/verify` gains a `status` stage:
+`credentialSubject.id` to equal `holder`, and every expected type to be present. `disclosed` is `null` when that credential's own proof fails. With no credentials
+and no expected types, it proves only control of the holder's DID. `/verify` gains a `status` stage:
 revoked is `fail` (`CREDENTIAL_REVOKED`); an unreachable list is `indeterminate`. **Callers treat anything but
 `verified: true` as a refusal**, and check the challenge is one they issued and hasn't been used.
 
@@ -102,10 +110,9 @@ signed ID tokens, JWKS. `sub` is pairwise: an HMAC of the citizen number and the
 | `openid` | `sub` | `citizen_number` (to Utopia ID only) |
 | `profile` | `given_name`, `family_name` | those fields |
 | `birthdate` | `birthdate` | `birth_date` |
-| `picture` | `picture` (a URL at Utopia ID, not the image) | `portrait` |
 | `citizen_number` | `citizen_number` | (already revealed) |
 
-There is no email in the Citizen Card. Better Auth requires one, so each app maps `<sub>@id.utopia-world.dev`, marked
+`picture` isn't offered: it would mean storing portraits. There is no email in the Citizen Card. Better Auth requires one, so each app maps `<sub>@id.utopia-world.dev`, marked
 unverified, and never sends to it. The hospital asks for `openid profile citizen_number`.
 
 ## Hospital and store
@@ -116,6 +123,9 @@ unverified, and never sends to it. The hospital asks for `openid profile citizen
 - The store asks for one lab result (`test_name`, `low`, `high`, `unit`, `finding`), says why, and stores nothing.
 
 ## Every service
+
+The kit is a sibling folder, so images are built with it as a second context: `--build-context kit=../utopia-didcomm-kit`.
+All of them together are tested by [e2e](../e2e/README.md).
 
 The rules in PLAN.md ("What every service repo must provide"). State in MongoDB, able to run on Firestore's MongoDB
 compatibility (no transactions, change streams or `$lookup`). Scales to zero: no in-memory pending state.
