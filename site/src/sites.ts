@@ -75,11 +75,11 @@ export const phases: Phase[] = [
       {
         name: "Utopia Film Registry",
         host: "film-registry.utopia-world.dev",
-        role: "TRQP registry",
+        role: "Film registry",
         description:
-          "A film guild's registry, with its own immutable JSON-LD contexts and SHACL shapes for its credential types.",
-        status: "planned",
-        repo: "Cognitive-Proof/cawg-trqp-verifer",
+          "Filmmakers register a film with its cast and crew and get a permanent URL for the cawg.registry assertion in every encode's manifest. Each version of an entry can be downloaded as a signed VC-JWT record.",
+        status: "building",
+        health: "/health",
       },
       {
         name: "Utopia Music Registry",
