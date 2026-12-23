@@ -3,10 +3,12 @@
 #
 #   deploy/film-registry/deploy.sh [path to a utopia-film-registry checkout]
 #
-# The registry scales to zero and gets CPU only during requests: it keeps no state in memory.
+# The registry scales to zero and gets CPU only during requests. It runs as ONE instance: a video being signed, and the
+# WebSocket of the wallet signing off on it, are in that instance's memory. While someone signs, their page or their
+# wallet always has a request open, which keeps the instance and its CPU. A deploy or restart ends signings in progress.
 #
 # Safe to re-run. Builds the checkout's HEAD with Cloud Build (the CA's deploy script sets up the
-# builder account and the image repository). Makes, if missing:
+# builder account and the image repository; deploy/phase4/deploy.sh explains the secret github-packages-token). Makes, if missing:
 #   - a Firestore Enterprise database `films` with MongoDB compatibility, for BetterAuth's users and
 #     sessions and the registry's films, film versions and people; the service signs in to it with
 #     its own identity (OIDC). Not named film-registry, so it can't collide with a TRQP registry of
@@ -18,9 +20,15 @@
 #     Shared with Utopia ID (CLIENT_SECRET_UTOPIA_FILM_REGISTRY), whichever deploy runs first makes it. Utopia ID's
 #     config/clients.json must list utopia-film-registry, and Utopia ID must be redeployed with it
 #     (deploy/phase4/deploy.sh id) before anyone can sign in.
-#   - the service account utopia-film-registry-run, limited to that database and these secrets
+#   - the secret film-registry-claim-key: a new Ed25519 key that signs C2PA claims, kept locally in
+#     pki/private/film-registry/claim.key
+#   - the bucket utopia-world-identity-signed-videos: signed videos wait there to be downloaded, and go after 7 days
+#   - the service account utopia-film-registry-run, limited to that database, that bucket and these secrets
 #
-# Optional secret:
+# Optional secrets:
+#   film-registry-claim-certs   the certificate chain for the claim key (PEM, leaf first, root last). Its leaf needs the
+#                               C2PA claim-signing EKU 1.3.6.1.4.1.62558.2.1. Without it everything but signing video
+#                               works. The Utopia CA doesn't issue this kind of certificate yet.
 #   film-registry-issuer-certs  the Utopia CA chain for the issuer key (PEM, leaf first). Without it the
 #                               registry serves its DID document but refuses to save films, because a record
 #                               without x5c would not pass the verifier. Getting the certificate needs the
@@ -38,6 +46,9 @@ SA=utopia-film-registry-run
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 KEY_SECRET=film-registry-issuer-key
 CERTS_SECRET=film-registry-issuer-certs
+CLAIM_KEY_SECRET=film-registry-claim-key
+CLAIM_CERTS_SECRET=film-registry-claim-certs
+BUCKET=${PROJECT}-signed-videos
 AUTH_SECRET=film-registry-better-auth-secret
 CLIENT_SECRET=utopia-id-client-film-registry
 UTOPIA_ID_ISSUER=https://id.utopia-world.dev
@@ -45,6 +56,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 SRC=${1:-$(cd "$ROOT/../utopia-film-registry" && pwd)}
 LOCAL_KEY=$ROOT/pki/private/film-registry/issuer.key
+LOCAL_CLAIM_KEY=$ROOT/pki/private/film-registry/claim.key
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 # A new service account takes a little while to show up in IAM.
@@ -58,7 +70,16 @@ fi
 COMMIT=$(git -C "$SRC" rev-parse --short=12 HEAD)
 IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/film-registry:${COMMIT}
 if ! gc artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
-  gc builds submit "$SRC" --region "$REGION" --config "$HERE/../cloudbuild.yaml" --substitutions "_IMAGE=$IMAGE"
+  gc secrets describe github-packages-token >/dev/null 2>&1 ||
+    { echo "no secret github-packages-token: see the comment in deploy/phase4/deploy.sh" >&2; exit 1; }
+  retry gc secrets add-iam-policy-binding github-packages-token \
+    --member "serviceAccount:utopia-builder@${PROJECT}.iam.gserviceaccount.com" \
+    --role roles/secretmanager.secretAccessor >/dev/null
+  # The committed files only: a checkout has gigabytes of Rust build output
+  CTX=$(mktemp -d)
+  git -C "$SRC" archive HEAD | tar -x -C "$CTX"
+  gc builds submit "$CTX" --region "$REGION" --config "$HERE/../cloudbuild-packages.yaml" --substitutions "_IMAGE=$IMAGE"
+  rm -rf "$CTX"
 fi
 DIGEST=$(gc artifacts docker images describe "$IMAGE" --format 'value(image_summary.digest)')
 echo "image $IMAGE@$DIGEST"
@@ -75,15 +96,19 @@ UID_=$(gc firestore databases describe --database "$DB" --format 'value(uid)')
 MONGODB_URI="mongodb://${UID_}.${REGION}.firestore.goog:443/${DB}?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE"
 
 echo "== Secrets"
-if ! gc secrets describe "$KEY_SECRET" >/dev/null 2>&1; then
-  if [ ! -f "$LOCAL_KEY" ]; then
-    mkdir -p "$(dirname "$LOCAL_KEY")"
+# An Ed25519 key in a secret, with a local copy: ed25519_secret <secret> <local file>
+ed25519_secret() {
+  gc secrets describe "$1" >/dev/null 2>&1 && return
+  if [ ! -f "$2" ]; then
+    mkdir -p "$(dirname "$2")"
     # Node, not openssl: macOS's LibreSSL can't make Ed25519 keys.
-    (umask 077 && node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }))' > "$LOCAL_KEY")
-    echo "made a new issuer key in $LOCAL_KEY"
+    (umask 077 && node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }))' > "$2")
+    echo "made a new key in $2"
   fi
-  gc secrets create "$KEY_SECRET" --replication-policy automatic --data-file "$LOCAL_KEY"
-fi
+  gc secrets create "$1" --replication-policy automatic --data-file "$2"
+}
+ed25519_secret "$KEY_SECRET" "$LOCAL_KEY"
+ed25519_secret "$CLAIM_KEY_SECRET" "$LOCAL_CLAIM_KEY"
 if ! gc secrets describe "$AUTH_SECRET" >/dev/null 2>&1; then
   openssl rand -base64 48 | tr -d '\n' | gc secrets create "$AUTH_SECRET" --replication-policy automatic --data-file -
 fi
@@ -91,11 +116,16 @@ fi
 if ! gc secrets describe "$CLIENT_SECRET" >/dev/null 2>&1; then
   openssl rand -hex 32 | tr -d '\n' | gc secrets create "$CLIENT_SECRET" --replication-policy automatic --data-file=-
 fi
-SECRETS=("$KEY_SECRET" "$AUTH_SECRET" "$CLIENT_SECRET")
+SECRETS=("$KEY_SECRET" "$AUTH_SECRET" "$CLIENT_SECRET" "$CLAIM_KEY_SECRET")
 HAVE_CERTS=
 if gc secrets describe "$CERTS_SECRET" >/dev/null 2>&1; then
   SECRETS+=("$CERTS_SECRET")
   HAVE_CERTS=1
+fi
+HAVE_CLAIM_CERTS=
+if gc secrets describe "$CLAIM_CERTS_SECRET" >/dev/null 2>&1; then
+  SECRETS+=("$CLAIM_CERTS_SECRET")
+  HAVE_CLAIM_CERTS=1
 fi
 
 echo "== Service account"
@@ -112,6 +142,20 @@ for role in roles/datastore.user roles/datastore.indexAdmin; do
     --condition "title=${DB}-db,expression=resource.name == \"projects/${PROJECT}/databases/${DB}\"" >/dev/null
 done
 
+echo "== Bucket $BUCKET"
+if ! gc storage buckets describe "gs://$BUCKET" >/dev/null 2>&1; then
+  # No soft delete: a deleted video is gone
+  gc storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access \
+    --public-access-prevention --soft-delete-duration 0
+fi
+LIFECYCLE=$(mktemp)
+echo '{"rule":[{"action":{"type":"Delete"},"condition":{"age":7}}]}' > "$LIFECYCLE"
+gc storage buckets update "gs://$BUCKET" --lifecycle-file "$LIFECYCLE" >/dev/null
+rm -f "$LIFECYCLE"
+for role in roles/storage.objectCreator roles/storage.objectViewer; do
+  retry gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAccount:$SA_EMAIL" --role "$role" >/dev/null
+done
+
 echo "== Cloud Run"
 ENVFILE=$(mktemp); trap 'rm -f "$ENVFILE"' EXIT
 cat > "$ENVFILE" <<ENV
@@ -120,11 +164,17 @@ MONGODB_URI: "${MONGODB_URI}"
 ISSUER_KEY: "/secrets/issuer-key/issuer.key"
 UTOPIA_ID_ISSUER: "${UTOPIA_ID_ISSUER}"
 UTOPIA_ID_CLIENT_ID: "utopia-film-registry"
+SIGNED_VIDEOS_BUCKET: "${BUCKET}"
+CLAIM_KEY: "/secrets/claim-key/claim.key"
 ENV
-SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest"
+SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest,/secrets/claim-key/claim.key=${CLAIM_KEY_SECRET}:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"
   SET_SECRETS+=",/secrets/issuer-certs/chain.pem=${CERTS_SECRET}:latest"
+fi
+if [ -n "$HAVE_CLAIM_CERTS" ]; then
+  echo 'CLAIM_CERTS: "/secrets/claim-certs/chain.pem"' >> "$ENVFILE"
+  SET_SECRETS+=",/secrets/claim-certs/chain.pem=${CLAIM_CERTS_SECRET}:latest"
 fi
 gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -132,8 +182,9 @@ gc run deploy "$SERVICE" \
   --service-account "$SA_EMAIL" \
   --no-invoker-iam-check \
   --port 8080 \
-  --cpu 1 --memory 512Mi \
-  --min-instances 0 --max-instances 2 \
+  --cpu 1 --memory 2Gi \
+  --min-instances 0 --max-instances 1 \
+  --timeout 900 \
   --cpu-throttling \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
@@ -174,4 +225,8 @@ The registry is up but can't sign records yet: its key has no certificate. To ge
        gcloud --project ${PROJECT} secrets create ${CERTS_SECRET} --replication-policy automatic --data-file <serial>.chain.pem
        $0
 NEXT
+fi
+if [ -z "$HAVE_CLAIM_CERTS" ]; then
+  echo "
+Signing video is off: the claim key has no certificate (secret ${CLAIM_CERTS_SECRET}; see the top of this script)."
 fi
