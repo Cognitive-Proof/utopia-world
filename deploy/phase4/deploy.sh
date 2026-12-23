@@ -6,6 +6,7 @@
 #   citizens  utopia-citizenship   https://citizens.utopia-world.dev
 #   id        utopia-id            https://id.utopia-world.dev
 #   hospital  utopia-hospital      https://hospital.utopia-world.dev   (after id: they share a client secret)
+#   (the film registry is deployed by deploy/film-registry/deploy.sh; it shares utopia-id-client-film-registry with id)
 #   store     utopia-health-store  https://store.utopia-world.dev
 #
 # Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages, with the
@@ -70,6 +71,7 @@ case "$NAME" in
     secret SUBJECT_SECRET utopia-id-subject-secret
     secret WALLET_KEY utopia-id-wallet-key
     secret CLIENT_SECRET_UTOPIA_HOSPITAL utopia-id-client-hospital
+    secret CLIENT_SECRET_UTOPIA_FILM_REGISTRY utopia-id-client-film-registry
     gc secrets describe utopia-id-signing-keys >/dev/null 2>&1 || {
       (umask 077; cd "$GH/$SRC" && node --import tsx scripts/keys.ts new "$TMP/keys.json" >/dev/null)
       gc secrets create utopia-id-signing-keys --replication-policy automatic --data-file="$TMP/keys.json"

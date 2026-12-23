@@ -14,6 +14,10 @@
 #   - the secret film-registry-issuer-key: a new Ed25519 key, kept locally in
 #     pki/private/film-registry/issuer.key (ignored by git) for the Utopia CA certificate request
 #   - the secret film-registry-better-auth-secret: random, signs BetterAuth sessions
+#   - the secret utopia-id-client-film-registry: the registry's client secret at Utopia ID, its only way to sign in.
+#     Shared with Utopia ID (CLIENT_SECRET_UTOPIA_FILM_REGISTRY), whichever deploy runs first makes it. Utopia ID's
+#     config/clients.json must list utopia-film-registry, and Utopia ID must be redeployed with it
+#     (deploy/phase4/deploy.sh id) before anyone can sign in.
 #   - the service account utopia-film-registry-run, limited to that database and these secrets
 #
 # Optional secret:
@@ -35,6 +39,8 @@ SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 KEY_SECRET=film-registry-issuer-key
 CERTS_SECRET=film-registry-issuer-certs
 AUTH_SECRET=film-registry-better-auth-secret
+CLIENT_SECRET=utopia-id-client-film-registry
+UTOPIA_ID_ISSUER=https://id.utopia-world.dev
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 SRC=${1:-$(cd "$ROOT/../utopia-film-registry" && pwd)}
@@ -81,7 +87,11 @@ fi
 if ! gc secrets describe "$AUTH_SECRET" >/dev/null 2>&1; then
   openssl rand -base64 48 | tr -d '\n' | gc secrets create "$AUTH_SECRET" --replication-policy automatic --data-file -
 fi
-SECRETS=("$KEY_SECRET" "$AUTH_SECRET")
+# The same form as deploy/phase4/deploy.sh's new_secret, so either deploy can make it first.
+if ! gc secrets describe "$CLIENT_SECRET" >/dev/null 2>&1; then
+  openssl rand -hex 32 | tr -d '\n' | gc secrets create "$CLIENT_SECRET" --replication-policy automatic --data-file=-
+fi
+SECRETS=("$KEY_SECRET" "$AUTH_SECRET" "$CLIENT_SECRET")
 HAVE_CERTS=
 if gc secrets describe "$CERTS_SECRET" >/dev/null 2>&1; then
   SECRETS+=("$CERTS_SECRET")
@@ -108,8 +118,10 @@ cat > "$ENVFILE" <<ENV
 PUBLIC_URL: "https://${DOMAIN}"
 MONGODB_URI: "${MONGODB_URI}"
 ISSUER_KEY: "/secrets/issuer-key/issuer.key"
+UTOPIA_ID_ISSUER: "${UTOPIA_ID_ISSUER}"
+UTOPIA_ID_CLIENT_ID: "utopia-film-registry"
 ENV
-SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest"
+SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"
   SET_SECRETS+=",/secrets/issuer-certs/chain.pem=${CERTS_SECRET}:latest"
@@ -137,6 +149,11 @@ URL=$(gc run services describe "$SERVICE" --region "$REGION" --format 'value(sta
 
 echo "== Smoke test ($URL)"
 curl -fsS "$URL/health" >/dev/null && echo "health: ok"
+if curl -fsS "${UTOPIA_ID_ISSUER}/.well-known/openid-configuration" >/dev/null 2>&1; then
+  echo "Utopia ID: answering at ${UTOPIA_ID_ISSUER}"
+else
+  echo "Utopia ID: not answering at ${UTOPIA_ID_ISSUER}; nobody can sign in until it does" >&2
+fi
 curl -fsS "$URL/.well-known/did.json" | python3 -c '
 import json, sys
 doc = json.load(sys.stdin)
