@@ -102,9 +102,10 @@ export const phases: Phase[] = [
         host: "verify.utopia-world.dev",
         role: "Verifier",
         description:
-          "Checks a credential end to end: proof, CAWG binding, SHACL conformance, issuer authorization at issuance time, and status.",
-        status: "planned",
+          "Checks a credential end to end: proof, SHACL conformance, issuer authorization at issuance time, expiry and revocation. Utopia ID, the hospital and the health food store all rely on it.",
+        status: "live",
         repo: "Cognitive-Proof/credential-verifying-service",
+        health: "/health",
       },
     ],
   },
@@ -192,6 +193,72 @@ export const phases: Phase[] = [
         status: "live",
         repo: "Cognitive-Proof/utopia-newspaper",
         health: "/api/posts",
+      },
+    ],
+  },
+  {
+    title: "Phase 5 · Citizens, login and health",
+    goal: "A citizen gets a card, signs in with it, collects a lab result from the hospital and shows it at a shop. Every wallet exchange runs over DIDComm v2. Test data only, not medical advice.",
+    sites: [
+      {
+        name: "Utopia Hospital",
+        host: "hospital.utopia-world.dev",
+        role: "Credential issuer",
+        description:
+          "Sign in with Utopia ID, order a lab test and get the result in your wallet as a revocable credential, valid for 90 days. Every range is the documented extreme a human has survived: accurate, and no use at all.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-hospital",
+        health: "/health",
+      },
+      {
+        name: "Utopia Health Registry",
+        host: "health-registry.utopia-world.dev",
+        role: "TRQP registry",
+        description:
+          "Governs who may issue health credentials, and authorizes the hospital to issue lab results. Answers TRQP authorization queries, including as of a past time.",
+        status: "live",
+        repo: "Cognitive-Proof/health-registry-trqp",
+        health: "/health",
+      },
+      {
+        name: "Utopia Health Food Store",
+        host: "store.utopia-world.dev",
+        role: "Credential verifier",
+        description:
+          "Show it one lab result from the hospital. It checks that the result is genuine, authorized and not revoked, then recommends what everybody needs: food and water. No account, and nothing for sale.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-health-store",
+        health: "/health",
+      },
+      {
+        name: "Utopia Citizenship Office",
+        host: "citizens.utopia-world.dev",
+        role: "Credential issuer",
+        description:
+          "Issues the Citizen Card, which the hospital checks before it hands over a result. Holders choose which fields to show. Citizenship is self-declared, and the card says so.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-citizenship",
+        health: "/health",
+      },
+      {
+        name: "Utopia Citizenship Registry",
+        host: "citizenship-registry.utopia-world.dev",
+        role: "TRQP registry",
+        description:
+          "Governs who may issue the Citizen Card, and authorizes the Citizenship Office to do it.",
+        status: "live",
+        repo: "Cognitive-Proof/citizenship-registry-trqp",
+        health: "/health",
+      },
+      {
+        name: "Utopia ID",
+        host: "id.utopia-world.dev",
+        role: "Login provider",
+        description:
+          "Sign in with your Citizen Card. An OpenID Connect provider whose only login method is presenting the card from a wallet. The hospital uses it to sign patients in.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-id",
+        health: "/health",
       },
     ],
   },
