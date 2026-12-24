@@ -11,8 +11,9 @@
 # Builds from the sibling checkouts' committed HEADs (context.sh). Safe to re-run. Makes, if missing:
 #   - a Firestore Enterprise database `consent` with MongoDB compatibility; the service signs in with its own identity
 #   - a private bucket for the photos
-#   - secrets from pki/private/consent (make-claim-pki.sh): consent-claim-key and consent-claim-certs (the C2PA claim
-#     signer, under a test root) and consent-issuer-key (the registry's own key, in its DID document)
+#   - the secrets consent-claim-key and consent-claim-chain, its C2PA claim signer (../claim.sh)
+#   - the secret consent-issuer-key: the registry's own Ed25519 key, in its DID document, from (and made in)
+#     pki/private/consent/issuer.key
 #   - the service account utopia-consent-runtime, limited to those and the secret resend-api-key (deploy/ca/deploy.sh)
 #
 # The secret consent-issuer-certs is optional: the Utopia CA chain for consent-issuer-key, with which the registry signs
@@ -69,18 +70,20 @@ gc storage buckets describe "gs://$BUCKET" >/dev/null 2>&1 ||
 echo "== Secrets"
 have() { gc secrets describe "$1" >/dev/null 2>&1; }
 have resend-api-key || { echo "the secret resend-api-key is missing: see deploy/ca/deploy.sh" >&2; exit 1; }
-if ! have consent-claim-key || ! have consent-claim-certs || ! have consent-issuer-key || [ ! -f "$PKI/private/consent/claim-root.pem" ]; then
-  if have consent-claim-key || have consent-claim-certs || have consent-issuer-key; then
-    [ -f "$PKI/private/consent/claim-chain.pem" ] || { echo "pki/private/consent is missing here, but its secrets exist: restore it first" >&2; exit 1; }
+. "$HERE/../claim.sh"
+claim_secrets consent
+if ! have consent-issuer-key; then
+  ISSUER=$PKI/private/consent/issuer.key
+  if [ ! -f "$ISSUER" ]; then
+    # macOS's own can't make Ed25519 keys
+    OPENSSL="${OPENSSL:-$(brew --prefix openssl@3 2>/dev/null)/bin/openssl}"
+    [ -x "$OPENSSL" ] || OPENSSL=openssl
+    (umask 077; mkdir -p "$PKI/private/consent"; "$OPENSSL" genpkey -algorithm ED25519 -out "$ISSUER")
   fi
-  "$HERE/make-claim-pki.sh"
+  gc secrets create consent-issuer-key --replication-policy automatic --data-file "$ISSUER"
 fi
-secret() { have "$1" || gc secrets create "$1" --replication-policy automatic --data-file "$2"; }
-secret consent-claim-key "$PKI/private/consent/claim.key"
-secret consent-claim-certs "$PKI/private/consent/claim-chain.pem"
-secret consent-issuer-key "$PKI/private/consent/issuer.key"
-SECRETS=(consent-claim-key consent-claim-certs consent-issuer-key resend-api-key)
-SET="PKI_CLAIM_SIGNER_KEY=consent-claim-key:latest,PKI_CLAIM_SIGNER_CHAIN_PEM=consent-claim-certs:latest,PKI_CONSENT_REGISTRY_KEY=consent-issuer-key:latest,RESEND_API_KEY=resend-api-key:latest"
+SECRETS=(consent-claim-key consent-claim-chain consent-issuer-key resend-api-key)
+SET="PKI_CLAIM_SIGNER_KEY=consent-claim-key:latest,PKI_CLAIM_SIGNER_CHAIN_PEM=consent-claim-chain:latest,PKI_CONSENT_REGISTRY_KEY=consent-issuer-key:latest,RESEND_API_KEY=resend-api-key:latest"
 if have consent-issuer-certs; then
   SECRETS+=(consent-issuer-certs)
   SET+=",PKI_CONSENT_REGISTRY_CHAIN_PEM=consent-issuer-certs:latest"
@@ -110,7 +113,7 @@ pem() { echo "$1: |"; sed 's/^/  /' "$2"; }
   echo "GCS_BUCKET: \"${BUCKET}\""
   echo "EMAIL_FROM: \"${EMAIL_FROM}\""
   pem PKI_CAWG_ROOT_PEM "$PKI/utopia-cawg-identity-root-g1.pem"
-  pem PKI_C2PA_ROOT_PEM "$PKI/private/consent/claim-root.pem"
+  pem PKI_C2PA_ROOT_PEM "$PKI/utopia-c2pa-root-g1.pem"
 } > "$ENVFILE"
 gc run deploy "$SERVICE" \
   --region "$REGION" \

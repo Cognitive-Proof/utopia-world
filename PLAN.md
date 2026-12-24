@@ -136,8 +136,9 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
 5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
    - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services. Both lists published 24 Dec 2026, and the signer's fingerprint is on the landing page.
    - Turn on the monitor: `trust-list/README.md` says how.
-   - Issue the five services their C2PA certificates and redeploy them. Type-O's is issued and its deploy script uses it; not redeployed yet.
-   - Move the services to a time-stamping authority on C2PA's list. Type-O uses `timestamp.digicert.com`, whose stamps validators report as untrusted, so its signatures stop being trusted when its certificate ends (24 December 2027).
+   - Issue the five services their C2PA certificates and redeploy them. Type-O is done. PixelPusher, the Newspaper and Consent have theirs and their deploy scripts use them, but they aren't redeployed yet. The Film Registry is next.
+   - Get the Newspaper's publisher a Utopia CA certificate, as AUTRA has. Until then its photos are Valid, not Trusted: their C2PA signatures are trusted, but their CAWG identities come from its own test root.
+   - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent doesn't time-stamp at all, so their signatures stop being trusted when their certificates end (24 December 2027).
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).
 7. **Prove it works.** A scenario script in `scenarios/01-enroll-and-sign/`:

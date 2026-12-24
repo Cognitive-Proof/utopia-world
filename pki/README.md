@@ -101,3 +101,6 @@ with the same key, and the service's deploy script uploads it. The keys are in `
 | Service | File | Serial | Valid |
 |---|---|---|---|
 | Type-O | [`c2pa/type-o.chain.pem`](c2pa/type-o.chain.pem) (leaf, then the root) | `21C7C346E8228C5DDB143266E960A7AF2CDB7A96` | 2026-12-24 to 2027-12-24 |
+| PixelPusher | [`c2pa/pixelpusher.chain.pem`](c2pa/pixelpusher.chain.pem) | `6BB553C14C1EFB6ACE5BBE708D8E53115C791F06` | 2026-12-24 to 2027-12-24 |
+| Utopia Newspaper | [`c2pa/newspaper.chain.pem`](c2pa/newspaper.chain.pem) | `265AB8A3D1A1AAE52D89DED1BED94BDB674313D7` | 2026-12-24 to 2027-12-24 |
+| Utopia Consent Registry | [`c2pa/consent.chain.pem`](c2pa/consent.chain.pem) | `186F7D21869514853828F013270716685E70E79A` | 2026-12-24 to 2027-12-24 |
