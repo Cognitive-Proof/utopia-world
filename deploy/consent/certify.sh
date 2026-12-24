@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Gets the Utopia CA certificate for the Consent Registry's own key and keeps the chain in Secret Manager.
+#
+#   deploy/consent/certify.sh
+#
+# The registry must already answer at https://consent.utopia-world.dev: the CA reads its DID document there and checks
+# that the key is listed. Then run deploy.sh again.
+set -euo pipefail
+PROJECT=utopia-world-identity
+CA=https://ca.utopia-world.dev
+HOST=consent.utopia-world.dev
+HERE=$(cd "$(dirname "$0")" && pwd)
+# Its main branch: agent-framework's enroll-wallet can't open HTTPS connections yet
+CA_SRC=${CA_SRC:-$(cd "$HERE/../../../ca-example-cawg" && pwd)}
+ROOT=$HERE/../../pki/utopia-cawg-identity-root-g1.pem
+DID=did:web:$HOST
+umask 077
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+# macOS's own can't read Ed25519 keys
+OPENSSL="${OPENSSL:-$(brew --prefix openssl@3 2>/dev/null)/bin/openssl}"
+[ -x "$OPENSSL" ] || OPENSSL=openssl
+gc() { gcloud --project "$PROJECT" --quiet "$@"; }
+
+[ "$(curl -fsS "https://$HOST/.well-known/did.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" = "$DID" ] ||
+  { echo "$DID isn't published yet" >&2; exit 1; }
+(cd "$CA_SRC" && cargo build -q --bin enroll-wallet)
+gc secrets versions access latest --secret consent-issuer-key > "$TMP/key.pem"
+curl -fsS -X POST "$CA/api/invitations" -H 'content-type: application/json' -d '{}' |
+  python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["url"])' > "$TMP/invitation"
+"$CA_SRC/target/debug/enroll-wallet" enroll --invitation "$(cat "$TMP/invitation")" --agent "$DID" \
+  --key "$TMP/key.pem" --out "$TMP/out"
+CHAIN=$(ls "$TMP"/out/*chain*.pem | head -1)
+
+# The chain is for our key and from our root
+LEAF_KEY=$("$OPENSSL" x509 -in "$CHAIN" -noout -pubkey | "$OPENSSL" pkey -pubin -outform DER | "$OPENSSL" dgst -sha256)
+OUR_KEY=$("$OPENSSL" pkey -in "$TMP/key.pem" -pubout -outform DER | "$OPENSSL" dgst -sha256)
+[ "$LEAF_KEY" = "$OUR_KEY" ] || { echo "the certificate is for another key" >&2; exit 1; }
+"$OPENSSL" x509 -in "$CHAIN" > "$TMP/leaf.pem"
+"$OPENSSL" verify -purpose any -CAfile "$ROOT" "$TMP/leaf.pem"
+"$OPENSSL" x509 -in "$TMP/leaf.pem" -noout -subject -serial -enddate
+
+gc secrets describe consent-issuer-certs >/dev/null 2>&1 || gc secrets create consent-issuer-certs --replication-policy automatic
+gc secrets versions add consent-issuer-certs --data-file="$CHAIN"
+echo "now run deploy/consent/deploy.sh to publish it"
