@@ -27,10 +27,12 @@ async function accessToken() {
 
 const HOME = `Utopia's trust lists. For testing only: never trust them outside Utopia World.
 
-/v1/latest/UTOPIA-CAWG-IDENTITY-TRUST-LIST.jws   the signed list: use this one
-/v1/latest/UTOPIA-CAWG-IDENTITY-TRUST-LIST.json  the same list, to read
-/v1/latest/UTOPIA-CAWG-IDENTITY-TRUST-LIST.pem   the authorities it trusts now, not signed
+/v1/latest/UTOPIA-CAWG-IDENTITY-TRUST-LIST.jws   who may certify CAWG identities
+/v1/latest/UTOPIA-C2PA-TRUST-LIST.jws            who may certify C2PA claim signers
 /v1/seq/<N>/<file>                               every version published
+
+The .jws is the signed list: use that one. Beside it, .json is the same list to read, and .pem has the authorities it
+trusts now, not signed.
 
 How to check a list: https://github.com/Cognitive-Proof/utopia-world/tree/main/trust-list#using-the-list
 `

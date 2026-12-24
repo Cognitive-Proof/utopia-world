@@ -1,4 +1,4 @@
-// Verify Utopia's published CAWG identity trust list with the stock `jose` library (Node 22+).
+// Verify Utopia's published trust lists with the stock `jose` library (Node 22+).
 //
 //   npm install && node verify.mjs [baseUrlOrDir] [pinnedCertPath] [minSequence]
 //
@@ -13,9 +13,10 @@ const base = process.argv[2] ?? "https://trust.utopia-world.dev/v1/latest";
 const pinnedPem = readFileSync(process.argv[3] ?? new URL("../../../pki/utopia-trust-list-signer.pem", import.meta.url), "utf8");
 const minSequence = Number(process.argv[4] ?? 0); // persist the highest accepted value between runs
 
-// The signer may sign other Utopia lists too, so the file must be checked for WHICH list it holds.
+// One signer signs them all, so each file must be checked for WHICH list it holds.
 const LISTS = {
   "UTOPIA-CAWG-IDENTITY-TRUST-LIST": "Utopia CAWG Identity Trust List",
+  "UTOPIA-C2PA-TRUST-LIST": "Utopia C2PA Trust List",
 };
 
 const pinned = new X509Certificate(pinnedPem);

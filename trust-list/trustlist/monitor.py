@@ -1,12 +1,9 @@
-"""Health checks for the published lists, used by the monitor and the scheduled re-issue.
+"""Health checks for the published lists, used by the monitor.
 
 Usage:
   python -m trustlist.monitor --base-url URL [--report report.md]
-      Exit 1 if any list fails to verify, is close to NextUpdate (re-issue isn't working),
+      Exit 1 if any list fails to verify, is close to NextUpdate (publish again),
       or the signer certificate is close to expiry.
-  python -m trustlist.monitor --base-url URL --reissue-due-days N
-      Print "due=true" or "due=false" (for $GITHUB_OUTPUT): true if any list is missing,
-      fails to verify, or has fewer than N days until NextUpdate.
 """
 
 from __future__ import annotations
@@ -23,8 +20,10 @@ from . import jades
 from .model import ROOT, SIGNER_CERT, load_config
 from .verify import load_signed_list
 
-NEXT_UPDATE_ALERT = dt.timedelta(days=7)
-CERT_EXPIRY_ALERT = dt.timedelta(days=60)
+# Nothing re-issues the lists by itself, so leave time for someone to.
+NEXT_UPDATE_ALERT = dt.timedelta(days=21)
+# Before the certificate is too close to its end for a new list to be signed with it.
+CERT_EXPIRY_MARGIN = dt.timedelta(days=30)
 
 
 @dataclass
@@ -59,7 +58,9 @@ def check_list(base: str, list_cfg: dict, cert: x509.Certificate, now: dt.dateti
 
 def check(base: str, cert: x509.Certificate, now: dt.datetime, root: Path = ROOT) -> Health:
     health = Health(cert_not_after=cert.not_valid_after_utc)
-    for list_cfg in load_config(root)["lists"].values():
+    config = load_config(root)
+    lifetime = dt.timedelta(days=config["next_update_days"])
+    for list_cfg in config["lists"].values():
         status = check_list(base, list_cfg, cert, now)
         health.lists.append(status)
         if not status.ok:
@@ -69,18 +70,14 @@ def check(base: str, cert: x509.Certificate, now: dt.datetime, root: Path = ROOT
             health.problems.append(
                 f"{status.basename}: NextUpdate {jades.iso(status.next_update)} is "
                 + ("past" if left.total_seconds() < 0 else f"{left.days} days away")
-                + "; the scheduled re-issue is not keeping it fresh"
+                + "; publish again"
             )
-    if cert.not_valid_after_utc - now < CERT_EXPIRY_ALERT:
+    if cert.not_valid_after_utc - now < lifetime + CERT_EXPIRY_MARGIN:
         health.problems.append(
             f"signer certificate expires {cert.not_valid_after_utc:%Y-%m-%d} "
-            f"({(cert.not_valid_after_utc - now).days} days); publishing stops at 30 days. Renew it."
+            f"({(cert.not_valid_after_utc - now).days} days); publishing stops at {lifetime.days} days. Renew it."
         )
     return health
-
-
-def reissue_due(health: Health, now: dt.datetime, due_within: dt.timedelta) -> bool:
-    return any(not s.ok or s.next_update - now < due_within for s in health.lists)
 
 
 def report(health: Health, base: str, now: dt.datetime) -> str:
@@ -108,17 +105,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-url", required=True, help="URL or local directory of the latest lists")
     parser.add_argument("--cert", type=Path, default=SIGNER_CERT)
     parser.add_argument("--report", type=Path, help="write a Markdown report here")
-    parser.add_argument("--reissue-due-days", type=int, help="print due=true|false instead of alerting")
     args = parser.parse_args(argv)
 
     cert = x509.load_pem_x509_certificate(args.cert.read_bytes())
     now = dt.datetime.now(dt.timezone.utc)
     health = check(args.base_url, cert, now)
-
-    if args.reissue_due_days is not None:
-        due = reissue_due(health, now, dt.timedelta(days=args.reissue_due_days))
-        print(f"due={'true' if due else 'false'}")
-        return 0
 
     text = report(health, args.base_url, now)
     print(text)

@@ -12,8 +12,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import NameOID
 
 ROOT = Path(__file__).resolve().parent.parent
+PKI = ROOT.parent / "pki"
 # With Utopia's other public certificates. Validators pin it.
-SIGNER_CERT = ROOT.parent / "pki" / "utopia-trust-list-signer.pem"
+SIGNER_CERT = PKI / "utopia-trust-list-signer.pem"
+# On the operator's computer only: git ignores pki/private/.
+SIGNER_KEY = PKI / "private" / "trust-list" / "signer.key"
 
 STATUS_URIS = {
     "trusted": "http://c2pa.org/conformance/trust-list/trusted",

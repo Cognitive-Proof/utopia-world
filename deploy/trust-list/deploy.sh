@@ -3,9 +3,10 @@
 #
 #   deploy/trust-list/deploy.sh
 #
-# Run trust-list/infra first: it makes the bucket. The lists themselves are published by
-# .github/workflows/trust-list-publish.yml, never by this. Safe to re-run. Makes, if missing, the service account
-# utopia-trust-list-runtime, which can only read that bucket.
+# The lists themselves are published by `python -m trustlist.publish` (trust-list/README.md), never by this. Safe to
+# re-run. Makes, if missing:
+#   - the private bucket utopia-world-trust-list, which keeps replaced and deleted files
+#   - the service account utopia-trust-list-runtime, which can only read that bucket
 set -euo pipefail
 
 PROJECT=utopia-world-identity
@@ -24,7 +25,10 @@ gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 retry() { for i in 1 2 3 4 5 6 7 8; do "$@" && return 0; echo "  retrying in 10s"; sleep 10; done; return 1; }
 
 echo "== Bucket"
-gc storage buckets describe "gs://$BUCKET" >/dev/null || { echo "apply trust-list/infra first" >&2; exit 1; }
+gc storage buckets describe "gs://$BUCKET" >/dev/null 2>&1 ||
+  gc storage buckets create "gs://$BUCKET" --location "$REGION" --uniform-bucket-level-access \
+    --public-access-prevention
+gc storage buckets update "gs://$BUCKET" --versioning
 
 echo "== Image"
 if [ -n "$(git -C "$SRC" status --porcelain -- .)" ]; then

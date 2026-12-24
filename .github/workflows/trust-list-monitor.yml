@@ -1,15 +1,12 @@
 name: "Trust list: monitor"
 
-# Independent of the publish path: no GCP credentials, only the public URL and the pinned signer
-# cert. Alerts by failing the run (GitHub emails on scheduled-run failures) and by keeping one open
+# The lists are signed and published by hand (trust-list/README.md), so this is what notices one running out.
+# No GCP credentials, only the public URL and the pinned signer cert. Alerts by failing the run (GitHub emails on scheduled-run failures) and by keeping one open
 # issue labelled "trust-list-alert", which is closed automatically once checks pass again.
 
 on:
   schedule:
     - cron: "41 */6 * * *" # every 6 hours
-  workflow_run:
-    workflows: ["Trust list: sign and publish"]
-    types: [completed]
   workflow_dispatch:
     inputs:
       base_url:
@@ -36,7 +33,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       LABEL: trust-list-alert
-      TITLE: "Utopia's published trust list is unhealthy"
+      TITLE: "Utopia's published trust lists are unhealthy"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

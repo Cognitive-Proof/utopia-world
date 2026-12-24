@@ -49,22 +49,8 @@ class Signer(Protocol):
         """Return a DER-encoded ECDSA P-384 signature over a SHA-384 digest."""
 
 
-class KmsSigner:
-    """Signs through Cloud KMS asymmetricSign; the private key never leaves the HSM."""
-
-    def __init__(self, key_version: str) -> None:
-        from google.cloud import kms
-
-        self.key_version = key_version
-        self.client = kms.KeyManagementServiceClient()
-
-    def sign_digest(self, sha384_digest: bytes) -> bytes:
-        resp = self.client.asymmetric_sign(request={"name": self.key_version, "digest": {"sha384": sha384_digest}})
-        return resp.signature
-
-
 class LocalSigner:
-    """For tests and local experiments only."""
+    """Signs with a private key held in memory."""
 
     def __init__(self, key: ec.EllipticCurvePrivateKey) -> None:
         self.key = key
@@ -101,7 +87,7 @@ def sign(payload: bytes, cert: x509.Certificate, signer: Signer, signing_time: d
     der_sig = signer.sign_digest(hashlib.sha384(signing_input.encode("ascii")).digest())
     jws = f"{signing_input}.{b64url(der_to_raw(der_sig))}"
 
-    # Never emit a signature we can't verify (e.g. wrong KMS key for this cert).
+    # Never emit a signature we can't verify (e.g. another key than this cert's).
     verify(jws, cert, at=signing_time)
     return jws
 

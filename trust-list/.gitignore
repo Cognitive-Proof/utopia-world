@@ -4,13 +4,6 @@ __pycache__/
 dist/
 .DS_Store
 
-# Terraform
-infra/.terraform/
-infra/*.tfstate
-infra/*.tfstate.*
-infra/.terraform.tfstate.lock.info
-infra/tfplan
-
 # Never commit private keys
 *.key
 

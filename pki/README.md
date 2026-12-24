@@ -1,7 +1,8 @@
 # Utopia public keys and certificates
 
 Everything here is public. Private keys never go in this repo: `pki/private/` is ignored by git, and the
-deployed keys live in Secret Manager in `utopia-world-identity`.
+deployed keys live in Secret Manager in `utopia-world-identity`. The trust list signer's key and the C2PA root's are only on
+the computer that made them, and need a backup.
 
 ## Utopia CAWG Identity Root CA G1
 
@@ -21,6 +22,38 @@ through Utopia's CAWG identity trust list, not by its name.
 
 Made with [`root-g1.cnf`](root-g1.cnf) and OpenSSL 4.1. To make a new generation (G2), copy the config, change the CN,
 and add the new root to the trust list next to G1 before moving the CA over.
+
+## Utopia C2PA Root CA G1
+
+The root of the certificates Utopia's own services sign C2PA claims with. Validators trust it through Utopia's C2PA trust
+list. Separate from the CAWG identity root, which certifies anyone with an email address.
+
+| | |
+|---|---|
+| File | [`utopia-c2pa-root-g1.pem`](utopia-c2pa-root-g1.pem) |
+| Subject | `C=XX, O=Utopia World, OU=Test: not for production trust, CN=Utopia C2PA Root CA G1` |
+| Key | ECDSA P-256, signed with SHA-256. Only in `pki/private/utopia-c2pa-root-g1.key`, not in Secret Manager |
+| Serial | `791930E8F83D137ADFD61BFCC1EB8596829310D2` |
+| Valid | 2026-12-24 to 2036-12-23 |
+| Extensions | Basic Constraints `CA:TRUE` (critical); Key Usage `keyCertSign`, `cRLSign` (critical); Subject Key Identifier. No EKU, no policies. |
+| SHA-256 (hex) | `8D:B5:94:05:9D:C8:FC:64:8A:3E:57:34:C3:D8:CD:61:1A:7E:F9:DB:1C:F5:70:C7:55:47:22:1B:51:FD:98:16` |
+
+Made with `trust-list/tools/c2pa_ca.py root`, which also issues under it.
+
+## Utopia Trust List Signer G1
+
+Signs every Utopia trust list. Validators pin this certificate: it is where their trust in the lists starts.
+
+| | |
+|---|---|
+| File | [`utopia-trust-list-signer.pem`](utopia-trust-list-signer.pem) |
+| Subject | `C=XX, O=Utopia World, OU=Test: not for production trust, CN=Utopia Trust List Signer G1` |
+| Key | ECDSA P-384, self-signed with SHA-384. Only in `pki/private/trust-list/signer.key`, not in Secret Manager |
+| Serial | `3A227F7C8FD9E507407E1BAA5D1208EC3C2CC44F` |
+| Valid | 2026-12-24 to 2029-12-23 |
+| SHA-256 (hex) | `04:84:C2:8C:4C:40:E8:94:1E:DB:4C:8F:07:BD:D7:54:CF:94:21:69:CA:6C:09:7A:F7:A1:4A:F3:53:C7:A7:90` |
+
+Made with `trust-list/tools/make_signer.py`.
 
 ## Utopia Ministry of Transportation IACA
 

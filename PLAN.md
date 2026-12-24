@@ -49,7 +49,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | Service | Repo | State |
 |---|---|---|---|
-| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built for KMS and CI, not deployed; to be simplified first: see [Signing the lists](#signing-the-lists-locally-for-now) |
+| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built, not deployed: `trust-list/README.md` has the steps left |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script; needs a claim-signing certificate to sign video |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
@@ -134,14 +134,9 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Set `EMAIL_FROM` to `Utopia Certificate Authority <ca@utopia-world.dev>`.
    - Create a new Resend API key for Utopia, sending-only and limited to `utopia-world.dev`, rather than reusing consent-a-tron's key, so either one can be revoked without breaking the other. Store it in Secret Manager as `resend-api-key` and mount it as `RESEND_API_KEY`.
 5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
-   - Done: Utopia's copy of the `trust-list-c2pa` pipeline, with the `cawg-identity` list and the Utopia root on it.
-   - Let `trustlist.sign` and `tools/devcert.py` use a local key file, and set `next_update_days` to 180.
-   - Make the C2PA root and add a `claim-signing` list (scheme name "Utopia C2PA Trust List") holding it.
-   - Write the publish command. It never overwrites an earlier version under `v1/seq/<N>/`.
-   - Remove the KMS key, its audit log, the CI service accounts and GitHub's access from `trust-list/infra`, leaving the bucket. Remove the publish workflow; keep the pull request checks and the monitor, which warns before a list expires.
-   - Update `trust-list/README.md` to match. Until then its "First publish" steps describe the KMS way.
+   - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services.
    - Create the bucket, deploy the server and publish.
-   - Commit the list-signer certificate to `pki/` and show its fingerprint on the landing page: that pin is how validators trust the lists.
+   - Show the list signer's fingerprint on the landing page: its certificate, pinned from `pki/`, is how validators trust the lists.
    - Issue the five services their C2PA certificates and redeploy them.
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).

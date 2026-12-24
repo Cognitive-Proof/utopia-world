@@ -6,7 +6,6 @@ import shutil
 
 import pytest
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from joserfc import jws as joserfc_jws
 from joserfc.errors import UnsupportedHeaderError
@@ -14,7 +13,7 @@ from joserfc.jwk import ECKey
 from joserfc.registry import HeaderParameter
 
 from tests.test_trustlist import repo  # noqa: F401  (fixture)
-from tools.devcert import assemble_certificate, build_tbs
+from tools.make_signer import make_cert
 from trustlist import jades
 from trustlist.build import build_all
 from trustlist.model import load_config
@@ -27,8 +26,7 @@ PAYLOAD = b'{"LoTE":{"ListAndSchemeInformation":{"LoTESequenceNumber":1}}}'
 
 
 def make_signer_cert(key: ec.EllipticCurvePrivateKey, not_before: dt.datetime = ISSUED) -> x509.Certificate:
-    tbs = build_tbs(key.public_key(), not_before)
-    return x509.load_der_x509_certificate(assemble_certificate(tbs, key.sign(tbs, ec.ECDSA(hashes.SHA384()))))
+    return make_cert(key, not_before, validity=dt.timedelta(days=365))
 
 
 @pytest.fixture
