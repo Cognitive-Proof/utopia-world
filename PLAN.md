@@ -14,7 +14,7 @@ Everything in Utopia is for testing. Its roots, lists and credentials must never
 | Google Cloud project | `utopia-world-identity` |
 | Services | Cloud Run, one service per container, each with its own subdomain |
 | Images | Built by each service's repo, pushed to Artifact Registry in `utopia-world-identity`, pinned by digest here |
-| Secrets | Secret Manager for PEM keys and the Resend API key; Cloud KMS (HSM) for the list-signing key |
+| Secrets | Secret Manager for PEM keys and the Resend API key. The list-signing key and the C2PA root's key stay on the operator's computer, in `pki/private/` (ignored by git), with a backup |
 | Email | Resend, sending from `utopia-world.dev` |
 | Local | The same images through `docker compose`, with `*.utopia.test` names and a local CA in front |
 
@@ -49,7 +49,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | Service | Repo | State |
 |---|---|---|---|
-| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built, not deployed: `trust-list/README.md` has the steps left |
+| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built for KMS and CI, not deployed; to be simplified first: see [Signing the lists](#signing-the-lists-locally-for-now) |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script; needs a claim-signing certificate to sign video |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
@@ -69,20 +69,43 @@ unless marked local. When a service goes live or moves, change this table and `s
 - `didcomm-tauri-wallet` (Open Wallet Tauri): the desktop wallet
 - `owt-interop` (local, no remote): runs that wallet against other projects, by hand
 
-## Two lists, two jobs
+## Three lists, three jobs
 
-The governance proposal (19 Dec 2026) and the certificate world each need a signed list, and they aren't the same list.
+The governance proposal (19 Dec 2026) needs one signed list. The certificate world needs two, because CAWG identity and C2PA claim signing answer different questions.
 
 | List | What it names | Who reads it | When |
 |---|---|---|---|
 | **CAWG identity trust list** | Root CA certificates whose leaves may sign `cawg.x509.cose` identity assertions | Validators checking an X.509 identity assertion | Phase 1 |
+| **C2PA claim-signing trust list** | Root CA certificates whose leaves may sign C2PA claims | Validators checking which app or service made a manifest | Phase 1 |
 | **Trusted registry list** (proposal §6) | Governance authorities and their TRQP endpoints, bound to the credential namespaces they answer for | Validators checking whether a VC issuer was authorized | Phase 2 |
 
 A list doesn't issue certificates. Utopia still needs a root CA, and the trust list is how validators learn to trust it. `ca-example-cawg` already makes a root on first start; Phase 1 gives it a proper Utopia root and publishes that root on the list.
 
-Utopia publishes **its own lists**, with Utopia as the scheme operator, signed by its own KMS key in `utopia-world-identity`. It does not use the Cognitive Proof dev list. That keeps the world self-contained and rehearses the proposal's requirement that a trust list has its own anchor and update mechanism.
+Utopia publishes **its own lists**, with Utopia as the scheme operator, signed by its own key. It does not use the Cognitive Proof dev list. That keeps the world self-contained and rehearses the proposal's requirement that a trust list has its own anchor and update mechanism.
 
-Both lists can come from the same pipeline. `trust-list-c2pa` already builds, signs (KMS HSM, JAdES JWS) and publishes ETSI TS 119 602 lists with append-only status history, and its `config/lists.yaml` already defines a `cawg-identity` list. The trusted registry list would be one more list type there, once its format is settled.
+All three can come from the same pipeline, `trust-list/`, under the same signer. It builds and signs ETSI TS 119 602 lists (JAdES JWS) with append-only status history. The trusted registry list shares the signer, the bucket and the publish command, but has a format of its own (see [Phase 2](#the-trusted-registry-list)), because ETSI's is built around certificates.
+
+### Signing the lists: locally, for now
+
+Decided 24 Dec 2026, to make development easier. A trust list is a signed list of certificates, so: **sign it on the operator's computer and upload the files to a Cloud Storage bucket.** No Cloud KMS, no publishing from CI, no daily re-issue.
+
+- **Key:** a P-384 key in `pki/private/trust-list/`, with a backup. Its self-signed certificate is committed as `pki/utopia-trust-list-signer.pem`, and validators pin that.
+- **Publishing:** one command that builds, validates, signs, verifies and uploads.
+- **Bucket:** it stays private, because the organization forbids public buckets. The small read-only server already written (`services/trust-list`) serves it at `trust.utopia-world.dev`.
+- **Expiry:** each issue lasts 180 days instead of 30, since nothing re-issues it automatically. Publish again before then, or validators refuse the list.
+- **Unchanged:** the list format, the file names and the checks validators make. Moving to KMS later means a new signer certificate to pin, and nothing else for validators.
+
+The cost: whoever has that computer or its backup can sign a list, and there is no audit log of signings. That is acceptable for a test world only.
+
+### C2PA certificates for Utopia's services
+
+The list names one root, not each service, so adding a service doesn't change the list.
+
+- **Root:** a new "Utopia C2PA Root CA G1", separate from the CAWG identity root, so a certificate anyone can get by email never chains to a root trusted for claim signing. Its key stays local, like the list signer's.
+- **Leaves:** one key and certificate per service that signs manifests: Type-O, PixelPusher, the Newspaper, Consent and the Film Registry. Each has the C2PA claim-signing EKU (`1.3.6.1.4.1.62558.2.1`). A script issues them; only Utopia's own services get one.
+- **Not included:** services that only sign credentials, such as the hospital, the DMV and AUTRA.
+- **Revocation:** none for a single service yet. C2PA uses OCSP, not CRLs, and Utopia runs no OCSP responder. Until it does, the only remedy is to distrust the root.
+- **Expiry:** a signature without a trusted time stamp stops validating when its certificate expires. Use a time-stamping authority from C2PA's own list rather than run one.
 
 ## Phase 1: anyone can get a Utopia certificate
 
@@ -94,7 +117,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
 |---|---|---|
 | `utopia-world.dev` | Landing page: what Utopia is, links to every service, the trust list URLs and root fingerprints | this repo (`site/`) |
 | `ca.utopia-world.dev` | Utopia Certificate Authority: web and wallet enrollment over DIDComm, CRL, transparency list. `did:web:ca.utopia-world.dev` | `ca-example-cawg` |
-| `trust.utopia-world.dev` | Signed CAWG identity trust list (`.json`, `.jws`, `.pem`) and the list signer's certificate | `trust-list-c2pa` pipeline, Utopia config |
+| `trust.utopia-world.dev` | Signed CAWG identity and C2PA claim-signing trust lists (`.json`, `.jws`, `.pem`) and the list signer's certificate | this repo (`trust-list/`, `services/trust-list/`) |
 
 ### Steps
 
@@ -110,11 +133,17 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Add `utopia-world.dev` as a sending domain in Resend and add its DKIM, SPF and return-path records to DNS.
    - Set `EMAIL_FROM` to `Utopia Certificate Authority <ca@utopia-world.dev>`.
    - Create a new Resend API key for Utopia, sending-only and limited to `utopia-world.dev`, rather than reusing consent-a-tron's key, so either one can be revoked without breaking the other. Store it in Secret Manager as `resend-api-key` and mount it as `RESEND_API_KEY`.
-5. **Publish Utopia's trust list** at `trust.utopia-world.dev`:
-   - Make a Utopia copy of the `trust-list-c2pa` pipeline: `config/lists.yaml` with Utopia as scheme operator and only the `cawg-identity` list (scheme name "Utopia CAWG Identity Trust List"), plus `entries/cawg-identity/utopia-ca.yaml` and the Utopia root under `certs/`.
-   - Terraform in `utopia-world-identity`: a KMS HSM signing key, a self-signed list-signer certificate (`tools/devcert.py`), a private bucket with a small Cloud Run server in front of it at `trust.utopia-world.dev` (`services/trust-list`; the organization forbids public buckets), and GitHub OIDC so this repo's CI can publish.
-   - Reuse the publish, daily re-issue and monitor workflows as they are.
-   - Commit the list-signer certificate to `pki/` and show its fingerprint on the landing page: that pin is how validators trust the list.
+5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
+   - Done: Utopia's copy of the `trust-list-c2pa` pipeline, with the `cawg-identity` list and the Utopia root on it.
+   - Let `trustlist.sign` and `tools/devcert.py` use a local key file, and set `next_update_days` to 180.
+   - Make the C2PA root and add a `claim-signing` list (scheme name "Utopia C2PA Trust List") holding it.
+   - Write the publish command. It never overwrites an earlier version under `v1/seq/<N>/`.
+   - Remove the KMS key, its audit log, the CI service accounts and GitHub's access from `trust-list/infra`, leaving the bucket. Remove the publish workflow; keep the pull request checks and the monitor, which warns before a list expires.
+   - Update `trust-list/README.md` to match. Until then its "First publish" steps describe the KMS way.
+   - Create the bucket, deploy the server and publish.
+   - Commit the list-signer certificate to `pki/` and show its fingerprint on the landing page: that pin is how validators trust the lists.
+   - Issue the five services their C2PA certificates and redeploy them.
+   - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).
 7. **Prove it works.** A scenario script in `scenarios/01-enroll-and-sign/`:
    1. Enroll with `enroll-wallet` and a real mailbox: the code must arrive by email against `ca.utopia-world.dev`, pinning the root fingerprint from the list.
@@ -138,7 +167,38 @@ This phase follows the 19 Dec 2026 proposal. Utopia has several governing organi
 **Live:** the Utopia Performers Registry (`performers-registry`), which authorizes AUTRA to issue its membership card (see `docs/autra-verification.md`). Also live, for phase 4: the citizenship and health registries. Planned: a music registry. (The Utopia Film
 Registry is not a TRQP registry but a register of films: see phase 5.)
 
-The trusted registry list is a second list in Utopia's own pipeline, next to Phase 1's list, under the same signer. Then the verifier (`credential-verifying-service`) runs the full §9 procedure. The first scenario is `cawg-test-net`'s milestone: authorize → verify → withdraw → verify again, including issuance before and after the withdrawal.
+### The trusted registry list
+
+A third signed list, after Phase 1's two. It says which registry governs each credential type, and where that registry answers. It doesn't name issuers: those are the registry's to grant and withdraw, so the list rarely changes. Today the same facts are typed into `credential-verifying-service`'s config, and the Utopia Verifier page has its own in code.
+
+A small JSON payload, signed as the other lists are:
+
+| Field | |
+|---|---|
+| `type` | `UtopiaTrustedRegistryList`. Verifiers must check it, because the lists share a signer |
+| `sequence`, `issued`, `nextUpdate` | as on the other lists: refuse an older or expired one |
+| `registries[]` | `authority` (DID), `name`, `endpoint` (TRQP) |
+| `registries[].recognizedFor[]` | `action`, `resource` (the exact credential type, never a domain), `since`, and `until` once it ends |
+
+- One registry at a time for each action and resource.
+- Nothing is deleted: a role that ends gets an `until`, so older credentials can still be judged.
+- Only Utopia's own registries. The first version holds the performers, citizenship and health registries.
+- Gaps, accepted for now: TRQP answers are protected by HTTPS only, not signed, and the registries' `did:web` documents aren't served.
+
+`credential-verifying-service` reads the list instead of its config, then runs the full §9 procedure. The first scenario is `cawg-test-net`'s milestone: authorize → verify → withdraw → verify again, including issuance before and after the withdrawal.
+
+### Consent moves to Utopia
+
+Decided 24 Dec 2026: consents in Utopia are governed by Utopia's own registry, not Cognitive Proof's (`registry.cognitive-proof.com`).
+
+Utopia Consent's own consents don't change. Each person signs for themself, so no registry has to authorize an issuer, and withdrawals are in the record at `consent.utopia-world.dev`. What moves is the other kind, a consent credential issued under a governance framework:
+
+1. **Registry:** the Utopia Performers Registry governs `https://performers-registry.utopia-world.dev/credentials/LikenessConsent/v1`, which it already lists as a permission to ask for. Add `publish-status` for it beside `issue`: the Verifier asks about both.
+2. **Issuer:** AUTRA, the performers' guild (decided 24 Dec 2026). The registry grants `did:web:autra.utopia-world.dev` both actions. AUTRA doesn't issue this credential yet: it needs to issue it to a member's wallet, let the member withdraw it, and publish the withdrawals.
+3. **Credential:** a Utopia type, context and schema in place of `ExampleGuildLikenessConsentCredential`, with the Performers Registry as its `governanceFramework`, and a status list at `autra.utopia-world.dev`.
+4. **Utopia Verifier:** trust the Performers Registry for consents, ask it by the resource above (today it asks by the credential's type name), and read AUTRA's status list. Then drop `registry.cognitive-proof.com` and `consent.cognitive-proof.com`, their two proxy paths, and remake the guild example and test fixture.
+
+Cognitive Proof's registry and consent site keep running for `consent-a-tron`. The Utopia Verifier will no longer be able to confirm a consent issued under them.
 
 ## Phase 3: the rest of the world
 
