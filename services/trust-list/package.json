@@ -1,0 +1,14 @@
+{
+  "name": "utopia-trust-list",
+  "private": true,
+  "description": "Serves Utopia World's signed trust lists (trust.utopia-world.dev)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

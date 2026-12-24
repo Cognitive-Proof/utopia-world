@@ -49,7 +49,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | Service | Repo | State |
 |---|---|---|---|
-| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | being built (phase 1, step 5) |
+| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built, not deployed: `trust-list/README.md` has the steps left |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script; needs a claim-signing certificate to sign video |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
@@ -112,7 +112,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Create a new Resend API key for Utopia, sending-only and limited to `utopia-world.dev`, rather than reusing consent-a-tron's key, so either one can be revoked without breaking the other. Store it in Secret Manager as `resend-api-key` and mount it as `RESEND_API_KEY`.
 5. **Publish Utopia's trust list** at `trust.utopia-world.dev`:
    - Make a Utopia copy of the `trust-list-c2pa` pipeline: `config/lists.yaml` with Utopia as scheme operator and only the `cawg-identity` list (scheme name "Utopia CAWG Identity Trust List"), plus `entries/cawg-identity/utopia-ca.yaml` and the Utopia root under `certs/`.
-   - Terraform in `utopia-world-identity`: a KMS HSM signing key, a self-signed list-signer certificate (`tools/devcert.py`), a public bucket served at `trust.utopia-world.dev`, and GitHub OIDC so this repo's CI can publish.
+   - Terraform in `utopia-world-identity`: a KMS HSM signing key, a self-signed list-signer certificate (`tools/devcert.py`), a private bucket with a small Cloud Run server in front of it at `trust.utopia-world.dev` (`services/trust-list`; the organization forbids public buckets), and GitHub OIDC so this repo's CI can publish.
    - Reuse the publish, daily re-issue and monitor workflows as they are.
    - Commit the list-signer certificate to `pki/` and show its fingerprint on the landing page: that pin is how validators trust the list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).

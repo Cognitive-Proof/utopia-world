@@ -1,0 +1,8 @@
+{
+  "name": "utopia-trust-list-verify-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jose": "6.2.12"
+  }
+}

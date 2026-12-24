@@ -1,0 +1,18 @@
+# Scheme-level settings for each published list.
+# Entries live in entries/<list-id>/*.yaml; certificates in certs/<list-id>/.
+
+scheme_operator:
+  name: "Utopia World (TEST)"
+  information_uri: "https://utopia-world.dev"
+  email: "https://github.com/Cognitive-Proof/utopia-world/issues"
+  address:
+    street: "Fictional country (no postal service)"
+    country: "XX"
+
+# Days between ListIssueDateTime and NextUpdate.
+next_update_days: 30
+
+lists:
+  cawg-identity:
+    scheme_name: "Utopia CAWG Identity Trust List"
+    basename: "UTOPIA-CAWG-IDENTITY-TRUST-LIST"
