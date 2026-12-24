@@ -195,10 +195,28 @@ Utopia Consent's own consents don't change. Each person signs for themself, so n
 
 1. **Registry:** the Utopia Performers Registry governs `https://performers-registry.utopia-world.dev/credentials/LikenessConsent/v1`, which it already lists as a permission to ask for. Add `publish-status` for it beside `issue`: the Verifier asks about both.
 2. **Issuer:** AUTRA, the performers' guild (decided 24 Dec 2026). The registry grants `did:web:autra.utopia-world.dev` both actions. AUTRA doesn't issue this credential yet: it needs to issue it to a member's wallet, let the member withdraw it, and publish the withdrawals.
-3. **Credential:** a Utopia type, context and schema in place of `ExampleGuildLikenessConsentCredential`, with the Performers Registry as its `governanceFramework`, and a status list at `autra.utopia-world.dev`.
+3. **Credential:** `LikenessConsentCredential`, in place of `ExampleGuildLikenessConsentCredential` (see [Consent types](#consent-types)). The Performers Registry defines it and publishes its context and schema, so another guild could issue it too. It names the registry as its `governanceFramework`, and a status list at `autra.utopia-world.dev`.
 4. **Utopia Verifier:** trust the Performers Registry for consents, ask it by the resource above (today it asks by the credential's type name), and read AUTRA's status list. Then drop `registry.cognitive-proof.com` and `consent.cognitive-proof.com`, their two proxy paths, and remake the guild example and test fixture.
 
 Cognitive Proof's registry and consent site keep running for `consent-a-tron`. The Utopia Verifier will no longer be able to confirm a consent issued under them.
+
+### Consent types
+
+A credential's `type` is a list, so one credential is both a consent in general and a particular kind of consent. Each level adds to the one before:
+
+| Type | Defined by | Adds |
+|---|---|---|
+| `VerifiableCredential` | W3C | issuer, dates, proof |
+| `CawgConsentCredential` | CAWG | who consents, to whom, for which asset, how it is withdrawn |
+| `LikenessConsentCredential` | Utopia Performers Registry | the terms for a performer's likeness: permitted uses, AI training, digital replicas |
+
+Rules for every consent type:
+
+- **List every level** in `type`. W3C types don't inherit, so a verifier that knows only the base type must find it there.
+- **Check every level.** A type's schema includes its parent's through `allOf`, as the Example Guild's does in `consent-a-tron`. Naming a type proves nothing until its schema passes.
+- **Only add or tighten.** A type may require more or allow less than its parent, never loosen it or change what a term means.
+- **Say when a type is unknown.** A verifier that knows only the base reports a consent with further terms it doesn't understand, because those may be restrictions.
+- **Authorize the particular type.** The registry grants AUTRA `LikenessConsent/v1`, not consents in general.
 
 ## Phase 3: the rest of the world
 
