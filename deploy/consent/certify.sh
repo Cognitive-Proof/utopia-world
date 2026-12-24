@@ -10,7 +10,8 @@ PROJECT=utopia-world-identity
 CA=https://ca.utopia-world.dev
 HOST=consent.utopia-world.dev
 HERE=$(cd "$(dirname "$0")" && pwd)
-CA_SRC=$(cd "$HERE/../../../ca-example-cawg" && pwd)
+# Its main branch: agent-framework's enroll-wallet can't open HTTPS connections yet
+CA_SRC=${CA_SRC:-$(cd "$HERE/../../../ca-example-cawg" && pwd)}
 ROOT=$HERE/../../pki/utopia-cawg-identity-root-g1.pem
 DID=did:web:$HOST
 umask 077
