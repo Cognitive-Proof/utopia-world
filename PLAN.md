@@ -18,6 +18,57 @@ Everything in Utopia is for testing. Its roots, lists and credentials must never
 | Email | Resend, sending from `utopia-world.dev` |
 | Local | The same images through `docker compose`, with `*.utopia.test` names and a local CA in front |
 
+## Services
+
+Checked against DNS and Cloud Run on 24 Dec 2026. Hosts are under `utopia-world.dev`; repos are in `Cognitive-Proof`
+unless marked local. When a service goes live or moves, change this table and `site/src/sites.ts` together.
+
+### Live
+
+| Host | Service | Repo | Phase |
+|---|---|---|---|
+| `utopia-world.dev` | Landing page and directory | `utopia-world` (`site/`) | 1 |
+| `ca` | Utopia Certificate Authority | `ca-example-cawg` | 1 |
+| `performers-registry` | Utopia Performers Registry (TRQP) | `performers-registry-trqp` | 2 |
+| `verify` | Utopia Verifier. Today only the credential check that Utopia ID, the hospital and the store call; the page is coming (phase 5) | `credential-verifying-service` | 2, 4, 5 |
+| `autra` | AUTRA, the performers' guild: membership cards | `AUTRA-guild` | 2 |
+| `dmv` | Utopia Ministry of Transportation: mobile driving licences | `utopia-dmv` | 3 |
+| `citizens` | Utopia Citizenship Office: Citizen Cards | `utopia-citizenship` | 4 |
+| `citizenship-registry` | Utopia Citizenship Registry (TRQP) | `citizenship-registry-trqp` | 4 |
+| `id` | Utopia ID: login with a Citizen Card | `utopia-id` | 4 |
+| `hospital` | Utopia Hospital: lab results | `utopia-hospital` | 4 |
+| `health-registry` | Utopia Health Registry (TRQP) | `health-registry-trqp` | 4 |
+| `store` | Utopia Health Food Store | `utopia-health-store` | 4 |
+| `lookup` | Utopia Lookup: manifests, watermarks and excerpts | `c2pa-soft-binding-server`, `utopia-world` (`services/lookup/`) | 5 |
+| `type-o` | Type-O, a text editor that signs | `utopia-type-o` | 5 |
+| `pixelpusher` | PixelPusher, an image editor that signs | `utopia-pixelpusher` | 5 |
+| `newspaper` | Utopia Newspaper | `utopia-newspaper` | 5 |
+| `consent` | Utopia Consent: more complicated consent relationships in one photo | `utopia-consent` | 5 |
+
+### Not live: no DNS record
+
+| Host | Service | Repo | State |
+|---|---|---|---|
+| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | being built (phase 1, step 5) |
+| `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script; needs a claim-signing certificate to sign video |
+| `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
+| `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
+| `music-registry` | Utopia Music Registry (TRQP) | none yet | planned |
+
+### Moving in to a live host
+
+| Host | What | Repo | State |
+|---|---|---|---|
+| `verify` | The Utopia Verifier's page: paste a text or choose a file, see who signed it and whether its consents stand | `utopia-verifier` | runs locally; not deployed |
+
+### Used by the services, not hosted
+
+- `utopia-didcomm-kit`: what the phase 4 services share for wallet exchanges and status lists
+- `did-com-o-tron`: asks wallets for CAWG identity and consent signatures (CAWG Sign-off)
+- `consent-a-tron`: the consent credential's format, contracts and verifier
+- `didcomm-tauri-wallet` (Open Wallet Tauri): the desktop wallet
+- `owt-interop` (local, no remote): runs that wallet against other projects, by hand
+
 ## Two lists, two jobs
 
 The governance proposal (19 Dec 2026) and the certificate world each need a signed list, and they aren't the same list.
@@ -84,7 +135,8 @@ This phase follows the 19 Dec 2026 proposal. Utopia has several governing organi
 - publishes immutable JSON-LD contexts and SHACL shapes for its credential types
 - authorizes member issuers per credential type
 
-**Live:** the Utopia Performers Registry (`performers-registry`), which authorizes AUTRA to issue its membership card (see `docs/autra-verification.md`). Planned: film and music registries.
+**Live:** the Utopia Performers Registry (`performers-registry`), which authorizes AUTRA to issue its membership card (see `docs/autra-verification.md`). Also live, for phase 4: the citizenship and health registries. Planned: a music registry. (The Utopia Film
+Registry is not a TRQP registry but a register of films: see phase 5.)
 
 The trusted registry list is a second list in Utopia's own pipeline, next to Phase 1's list, under the same signer. Then the verifier (`credential-verifying-service`) runs the full §9 procedure. The first scenario is `cawg-test-net`'s milestone: authorize → verify → withdraw → verify again, including issuance before and after the withdrawal.
 
@@ -125,6 +177,31 @@ wallets that can't be reached directly. Build in this order:
    hospital was authorized), and recommends what everyone needs anyway: food and water. Shows what it asks for and why;
    keeps nothing. Works without an account.
 
+## Phase 5: provenance and consent
+
+Apps that sign what people make with C2PA manifests and CAWG identity, and services that trace a copy back to where it
+came from.
+
+- **Utopia Lookup** (`lookup`) stores each manifest, its signed original, and the text's watermark and excerpt
+  fingerprints. Anyone can look up a copied text.
+- **Type-O** (`type-o`) and **PixelPusher** (`pixelpusher`) sign text and images. A wallet with a Utopia certificate can
+  add its CAWG identity. **Utopia Newspaper** (`newspaper`) publishes contributors' work, with their consent, under its
+  own manifest.
+- **Utopia Consent** (`consent`) is there to show the more complicated consent relationships: several people in one
+  photo, rights holders as well as the people pictured, a different contract for each purpose, and consent that is
+  declined or withdrawn later. It asks each person for their consent, and each signs with their own wallet, using a
+  CAWG certificate, a Citizen Card or a mobile document. The finished photo carries every consent (`cawg.consent`) and a
+  link to a public record (`cawg.registry`), which names nobody and says whether each consent still stands. Live since
+  24 Dec 2026. Left: a full signing with real wallets on the live site.
+- **Utopia Film Registry** (`film-registry`) gives a film a permanent URL for the `cawg.registry` assertion in its
+  encodes. Sign-in is with Utopia ID. Left: a claim-signing certificate, DNS and the first deploy.
+- **Utopia Verifier** (`verify`, repo `utopia-verifier`) shows all of it for a text or a media file: who signed it,
+  whether it changed, its consents, whether they were withdrawn, and what the trust registries say. Decided 24 Dec 2026:
+  the page takes over `verify.utopia-world.dev`. Utopia ID, the hospital and the store already call that host for
+  credential checks (`POST /verify`, with `GET /credential-types` and `GET /health`, from
+  `credential-verifying-service`), so those paths must keep answering when the page moves in. An API for checking texts
+  and media, for other services to use, may come later. Left: the first deploy.
+
 ## What every service repo must provide
 
 | | |
@@ -134,17 +211,3 @@ wallets that can't be reached directly. Build in this order:
 | Keys and anchors | Read from mounted files or secrets, never baked into the image |
 | Health | `GET /health` |
 | State | Says what it persists and where (`DATA_DIR`) |
-
-## Repo layout
-
-```
-PLAN.md
-site/                  landing page for utopia-world.dev
-pki/                   public certificates: Utopia root, list signer
-deploy/
-  services.yaml        each service: image digest, host, env, secrets, volumes
-  terraform/           project, Artifact Registry, Cloud Run, Secret Manager, KMS, buckets, DNS
-trust-list/            Utopia's list pipeline: config, entries, certs (from trust-list-c2pa)
-compose/               local docker compose with the same images
-scenarios/             end-to-end scripts, run against local or utopia-world.dev
-```
