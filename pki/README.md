@@ -92,3 +92,12 @@ AUTRA serves the chain as `x5c` on `#key-1-x509` in its DID document; the deploy
 | Valid | 2026-12-19 to 2027-12-19 |
 
 Renew before it expires with `enroll-wallet renew` (ca-example-cawg), then update the secret and redeploy AUTRA.
+
+## Issued: C2PA claim-signing certificates
+
+Under the Utopia C2PA root, for Utopia's own services. Each lasts a year; `trust-list/tools/c2pa_ca.py issue` renews one
+with the same key, and the service's deploy script uploads it. The keys are in `pki/private/c2pa/`.
+
+| Service | File | Serial | Valid |
+|---|---|---|---|
+| Type-O | [`c2pa/type-o.chain.pem`](c2pa/type-o.chain.pem) (leaf, then the root) | `21C7C346E8228C5DDB143266E960A7AF2CDB7A96` | 2026-12-24 to 2027-12-24 |

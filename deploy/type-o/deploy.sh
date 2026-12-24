@@ -11,9 +11,9 @@
 # Builds from the sibling checkouts' committed HEADs (context.sh): utopia-type-O,
 # c2pa-signing-service-rust, consent-a-tron and two crates of did-com-o-tron. Safe to re-run. Makes, if
 # missing:
-#   - the secrets type-o-c2pa-cert-chain and type-o-c2pa-private-key, from the c2pa-rs ES256 *test*
-#     certificate in c2pa-signing-service-rust/certs/test (validators report it as untrusted; Utopia
-#     has no C2PA signing CA yet)
+#   - the secrets type-o-claim-key and type-o-claim-chain: Type-O's key and its certificate under the Utopia C2PA
+#     root, from pki/private/c2pa/type-o.key and pki/c2pa/type-o.chain.pem. trust-list/tools/c2pa_ca.py makes both,
+#     and renews the certificate; this then uploads the new chain. Validators trust it through Utopia's C2PA trust list
 #   - the secret utopia-cawg-root (the Utopia CAWG identity root, public), the wallets' trust root
 #   - the service account utopia-type-o-runtime, limited to those secrets
 #
@@ -52,14 +52,28 @@ secret() { # name file
   gc secrets describe "$1" >/dev/null 2>&1 ||
     gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
-secret type-o-c2pa-cert-chain "$GH/c2pa-signing-service-rust/certs/test/es256.pub"
-secret type-o-c2pa-private-key "$GH/c2pa-signing-service-rust/certs/test/es256.pem"
+CHAIN=$HERE/../../pki/c2pa/type-o.chain.pem
+KEY=$HERE/../../pki/private/c2pa/type-o.key
+if gc secrets describe type-o-claim-key >/dev/null 2>&1; then
+  KEY_PUB=$(gc secrets versions access latest --secret type-o-claim-key | openssl pkey -pubout)
+else
+  KEY_PUB=$(openssl pkey -in "$KEY" -pubout)
+fi
+[ "$(openssl x509 -in "$CHAIN" -noout -pubkey)" = "$KEY_PUB" ] ||
+  { echo "$CHAIN is not for Type-O's key" >&2; exit 1; }
+openssl x509 -in "$CHAIN" -noout -checkend 2592000 >/dev/null ||
+  echo "!! Type-O's certificate ends within 30 days: renew it with trust-list/tools/c2pa_ca.py" >&2
+secret type-o-claim-key "$KEY"
+secret type-o-claim-chain "$CHAIN"
+# A renewed certificate, for the same key
+gc secrets versions access latest --secret type-o-claim-chain | cmp -s - "$CHAIN" ||
+  gc secrets versions add type-o-claim-chain --data-file "$CHAIN"
 secret utopia-cawg-root "$HERE/../../pki/utopia-cawg-identity-root-g1.pem"
 
 echo "== Service account"
 gc iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1 ||
   gc iam service-accounts create "$SA" --display-name "Type-O (Cloud Run)"
-for s in type-o-c2pa-cert-chain type-o-c2pa-private-key utopia-cawg-root; do
+for s in type-o-claim-chain type-o-claim-key utopia-cawg-root; do
   retry gc secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -91,7 +105,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
-  --set-secrets "/secrets/c2pa-chain/chain.pem=type-o-c2pa-cert-chain:latest,/secrets/c2pa-key/key.pem=type-o-c2pa-private-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest" \
+  --set-secrets "/secrets/c2pa-chain/chain.pem=type-o-claim-chain:latest,/secrets/c2pa-key/key.pem=type-o-claim-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest" \
   --labels "app=utopia-world,service=type-o,commit=${TYPEO}"
 
 echo "== Domain mapping"
