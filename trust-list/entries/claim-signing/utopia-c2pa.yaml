@@ -1,0 +1,12 @@
+name: Utopia C2PA claim signing (TEST)
+info_uri: https://utopia-world.dev
+contact: https://github.com/Cognitive-Proof/utopia-world/issues
+address:
+  street: "Fictional country (no postal service)"
+  country: XX
+services:
+  - cert: certs/claim-signing/utopia-c2pa/root-g1.pem
+    status_history:
+      # Since the root was made: tools/c2pa_ca.py issues under it to Utopia's own services only.
+      - status: trusted
+        since: "2026-12-24T22:29:36Z"

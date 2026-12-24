@@ -1,0 +1,13 @@
+name: Utopia Certificate Authority (TEST)
+info_uri: https://ca.utopia-world.dev
+contact: https://github.com/Cognitive-Proof/utopia-world/issues
+address:
+  street: "Fictional country (no postal service)"
+  country: XX
+services:
+  - cert: certs/cawg-identity/utopia-ca/root-g1.pem
+    status_history:
+      # Since the root was made, not since the list was first published: certificates were issued under it from
+      # 19 December 2026, and a validator asks whether the root was trusted when a certificate was issued.
+      - status: trusted
+        since: "2026-12-19T16:01:09Z"

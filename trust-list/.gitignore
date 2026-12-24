@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+.DS_Store
+
+# Never commit private keys
+*.key
+
+# Node example
+docs/examples/node_modules/
+docs/examples/package-lock.json
