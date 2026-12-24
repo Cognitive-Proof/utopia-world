@@ -194,6 +194,15 @@ export const phases: Phase[] = [
         repo: "Cognitive-Proof/utopia-newspaper",
         health: "/api/posts",
       },
+      {
+        name: "Utopia Consent",
+        host: "consent.utopia-world.dev",
+        role: "Consent registry",
+        description:
+          "Shows the more complicated consent relationships behind one photo: several people, rights holders, and a contract for each purpose. Each person signs, declines or withdraws with their own wallet, and the finished photo carries every consent.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-consent",
+      },
     ],
   },
   {
