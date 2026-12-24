@@ -93,7 +93,7 @@ A service that signs C2PA manifests gets its own key and certificate, for a year
 ```
 
 The key goes to `pki/private/c2pa/type-o.key`, the chain to `pki/c2pa/type-o.chain.pem`. Run it again to renew with the
-same key, or add `--key` to certify a key the service already has. Only for Utopia's own services. There is no way to
+same key. For a new Ed25519 key instead of P-256, add `--ed25519`; to certify a key the service already has, `--key`. Only for Utopia's own services. There is no way to
 revoke one certificate yet.
 
 ## Tests

@@ -4,8 +4,8 @@
       Once. Key: pki/private/utopia-c2pa-root-g1.key (back it up). Certificate: pki/utopia-c2pa-root-g1.pem.
 
   python tools/c2pa_ca.py issue type-o "Type-O"
-      Certifies pki/private/c2pa/type-o.key, making it (P-256) if missing. --key names another, e.g. one the service
-      already has. The chain (leaf, then root) goes to pki/c2pa/type-o.chain.pem.
+      Certifies pki/private/c2pa/type-o.key, making it if missing: P-256, or Ed25519 with --ed25519. --key names
+      another, e.g. one the service already has. The chain (leaf, then root) goes to pki/c2pa/type-o.chain.pem.
 
 Nothing issued here can be revoked on its own: there is no OCSP responder.
 """
@@ -105,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     issue.add_argument("host", help="the service's name under utopia-world.dev, e.g. type-o")
     issue.add_argument("name", help='the name validators show, e.g. "Type-O"')
     issue.add_argument("--key", type=Path, help="the service's private key, if it has one (P-256 or Ed25519)")
+    issue.add_argument("--ed25519", action="store_true", help="if the key is missing, make an Ed25519 one")
     args = parser.parse_args(argv)
 
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -131,7 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     if not key_path.exists():
         if args.key:
             sys.exit(f"{key_path}: no such file")
-        write_private_key(key_path, ec.generate_private_key(ec.SECP256R1()))
+        made = ed25519.Ed25519PrivateKey.generate() if args.ed25519 else ec.generate_private_key(ec.SECP256R1())
+        write_private_key(key_path, made)
         print(f"wrote {key_path}")
     key = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
     if not isinstance(key, ed25519.Ed25519PrivateKey) and not (
