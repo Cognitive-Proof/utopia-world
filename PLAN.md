@@ -29,6 +29,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 |---|---|---|---|
 | `utopia-world.dev` | Landing page and directory | `utopia-world` (`site/`) | 1 |
 | `ca` | Utopia Certificate Authority | `ca-example-cawg` | 1 |
+| `trust` | Utopia's trust lists: CAWG identity and C2PA claim signing | `utopia-world` (`trust-list/`, `services/trust-list/`) | 1 |
 | `performers-registry` | Utopia Performers Registry (TRQP) | `performers-registry-trqp` | 2 |
 | `verify` | Utopia Verifier. Today only the credential check that Utopia ID, the hospital and the store call; the page is coming (phase 5) | `credential-verifying-service` | 2, 4, 5 |
 | `autra` | AUTRA, the performers' guild: membership cards | `AUTRA-guild` | 2 |
@@ -49,7 +50,6 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | Service | Repo | State |
 |---|---|---|---|
-| `trust` | Utopia's trust lists | `utopia-world` (`trust-list/`) | built, not deployed: `trust-list/README.md` has the steps left |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script; needs a claim-signing certificate to sign video |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
@@ -92,7 +92,7 @@ Decided 24 Dec 2026, to make development easier. A trust list is a signed list o
 - **Key:** a P-384 key in `pki/private/trust-list/`, with a backup. Its self-signed certificate is committed as `pki/utopia-trust-list-signer.pem`, and validators pin that.
 - **Publishing:** one command that builds, validates, signs, verifies and uploads.
 - **Bucket:** it stays private, because the organization forbids public buckets. The small read-only server already written (`services/trust-list`) serves it at `trust.utopia-world.dev`.
-- **Expiry:** each issue lasts 180 days instead of 30, since nothing re-issues it automatically. Publish again before then, or validators refuse the list.
+- **Expiry:** each issue lasts 180 days instead of 30, since nothing re-issues it automatically. Publish again before then (the first runs out on 22 June 2027), or validators refuse the list.
 - **Unchanged:** the list format, the file names and the checks validators make. Moving to KMS later means a new signer certificate to pin, and nothing else for validators.
 
 The cost: whoever has that computer or its backup can sign a list, and there is no audit log of signings. That is acceptable for a test world only.
@@ -134,9 +134,8 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Set `EMAIL_FROM` to `Utopia Certificate Authority <ca@utopia-world.dev>`.
    - Create a new Resend API key for Utopia, sending-only and limited to `utopia-world.dev`, rather than reusing consent-a-tron's key, so either one can be revoked without breaking the other. Store it in Secret Manager as `resend-api-key` and mount it as `RESEND_API_KEY`.
 5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
-   - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services.
-   - Create the bucket, deploy the server and publish.
-   - Show the list signer's fingerprint on the landing page: its certificate, pinned from `pki/`, is how validators trust the lists.
+   - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services. Both lists published 24 Dec 2026, and the signer's fingerprint is on the landing page.
+   - Turn on the monitor: `trust-list/README.md` says how.
    - Issue the five services their C2PA certificates and redeploy them.
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).

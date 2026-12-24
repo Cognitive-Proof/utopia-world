@@ -83,7 +83,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
 
     <section class="anchors">
       <h2>Trust anchors</h2>
-      <p class="muted">Load these into a validator or wallet to trust Utopia. Each root has one purpose. Check the fingerprint before you do.</p>
+      <p class="muted">Load these into a validator or wallet to trust Utopia. Each has one purpose. Check the fingerprint before you do.</p>
       ${anchors
         .map(
           (a) => `

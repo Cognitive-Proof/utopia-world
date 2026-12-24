@@ -27,7 +27,7 @@ export type Phase = {
 export const phases: Phase[] = [
   {
     title: "Phase 1 · Certificates",
-    goal: "Anyone can get a Utopia certificate and sign CAWG identity assertions that validators trust through Utopia's list.",
+    goal: "Anyone can get a Utopia certificate and sign CAWG identity assertions that validators trust through Utopia's lists.",
     sites: [
       {
         name: "Utopia World",
@@ -48,13 +48,14 @@ export const phases: Phase[] = [
         health: "/health",
       },
       {
-        name: "Utopia Trust List",
+        name: "Utopia Trust Lists",
         host: "trust.utopia-world.dev",
-        role: "Trust list",
+        role: "Trust lists",
         description:
-          "The signed CAWG identity trust list (ETSI TS 119 602, JAdES JWS) naming the roots validators should trust for CAWG identity. Utopia is its scheme operator.",
-        status: "planned",
-        repo: "Cognitive-Proof/c2pa-trust-list-dev",
+          "Two signed lists (ETSI TS 119 602, JAdES JWS) of the roots validators should trust: one for CAWG identity, one for the C2PA claims Utopia's own services sign. Utopia is the scheme operator.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-world",
+        health: "/health",
       },
     ],
   },
@@ -276,6 +277,15 @@ export const phases: Phase[] = [
 /** Utopia's root, as published in pki/. */
 export const anchors = [
   {
+    name: "Utopia Trust List Signer G1",
+    file: "/pki/utopia-trust-list-signer.pem",
+    purpose: "Signs the lists at trust.utopia-world.dev. Pin this one, and the lists give you the CAWG and C2PA roots below",
+    key: "ECDSA P-384 · valid 2026-12-24 to 2029-12-23",
+    sha256Hex:
+      "04:84:C2:8C:4C:40:E8:94:1E:DB:4C:8F:07:BD:D7:54:CF:94:21:69:CA:6C:09:7A:F7:A1:4A:F3:53:C7:A7:90",
+    sha256B64url: "BITCjExA6JQe20yPB73XVM-UIWnKbAl696FK81PHp5A",
+  },
+  {
     name: "Utopia CAWG Identity Root CA G1",
     file: "/pki/utopia-cawg-identity-root-g1.pem",
     purpose: "Root of CAWG identity certificates from ca.utopia-world.dev",
@@ -283,6 +293,15 @@ export const anchors = [
     sha256Hex:
       "AA:93:E5:FF:CC:1A:D0:4C:13:70:47:1D:E9:D8:90:B4:9E:F9:14:8D:42:1A:7E:EA:AB:3B:3C:46:7F:04:12:99",
     sha256B64url: "qpPl_8wa0EwTcEcd6diQtJ75FI1CGn7qqzs8Rn8EEpk",
+  },
+  {
+    name: "Utopia C2PA Root CA G1",
+    file: "/pki/utopia-c2pa-root-g1.pem",
+    purpose: "Root of the certificates Utopia's own services will sign C2PA claims with",
+    key: "ECDSA P-256 · valid 2026-12-24 to 2036-12-23",
+    sha256Hex:
+      "8D:B5:94:05:9D:C8:FC:64:8A:3E:57:34:C3:D8:CD:61:1A:7E:F9:DB:1C:F5:70:C7:55:47:22:1B:51:FD:98:16",
+    sha256B64url: "jbWUBZ3I_GSKPlc0w9jNYRp--dsc9XDHVUciG1H9mBY",
   },
   {
     name: "Utopia Ministry of Transportation IACA",

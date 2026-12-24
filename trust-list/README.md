@@ -7,7 +7,7 @@
 
 Everything here is for testing: never trust the lists outside Utopia.
 
-**Not published yet.** The key and certificates exist, but no bucket or server does: see [First publish](#first-publish).
+**Live** at `https://trust.utopia-world.dev` since 24 December 2026. The first issue runs out on **22 June 2027**.
 
 A person signs and publishes the lists from their own computer (why: [`PLAN.md`](../PLAN.md#signing-the-lists-locally-for-now)).
 The pipeline is a copy of Cognitive Proof's ([`SOURCE`](SOURCE) says which version), changed for that.
@@ -102,14 +102,11 @@ revoke one certificate yet.
 .venv/bin/python -m pytest -q
 ```
 
-## First publish
+## Setup
 
-The first two steps make something in Google Cloud or at Cloudflare. None has been done.
+Done on 24 December 2026: the bucket and server (`deploy/trust-list/deploy.sh`), the `trust` CNAME at Cloudflare
+(`ghs.googlehosted.com`, DNS only) and the first publish. Left:
 
-1. **Bucket and server.** `deploy/trust-list/deploy.sh`, from the top of the repository.
-2. **DNS.** At Cloudflare, a `trust` CNAME to `ghs.googlehosted.com`, DNS only.
-3. **Publish**, as above.
-4. **Monitor.** Set the GitHub variable `TRUST_LIST_BASE_URL` to `https://trust.utopia-world.dev`, then run
-   "Trust list: monitor".
-5. **Use them.** Show the signer's fingerprint on the landing page, and set `trust.utopia-world.dev` live in
-   `site/src/sites.ts`. Pin the signer in the Utopia Verifier (`src/trustlist.ts` in `utopia-verifier`).
+1. **Monitor.** It runs only from `main`. Set the GitHub variable `TRUST_LIST_BASE_URL` to
+   `https://trust.utopia-world.dev`, then run "Trust list: monitor". Until then nothing warns that a list is running out.
+2. **Use the lists.** Pin the signer in the Utopia Verifier (`src/trustlist.ts` in `utopia-verifier`).
