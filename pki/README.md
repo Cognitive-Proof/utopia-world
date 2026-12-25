@@ -93,6 +93,21 @@ AUTRA serves the chain as `x5c` on `#key-1-x509` in its DID document; the deploy
 
 Renew before it expires with `enroll-wallet renew` (ca-example-cawg), then update the secret and redeploy AUTRA.
 
+## Issued: the Film Registry's document-signing certificate
+
+The Film Registry's Ed25519 record-signing key (`pki/private/film-registry/issuer.key`, not in git), certified by the
+Utopia CA after did-web proofing with `deploy/certify.sh film-registry`. The registry serves the chain as `x5c` in its
+DID document and in each record; it is in the secret `film-registry-issuer-certs`.
+
+| | |
+|---|---|
+| Serial | `37b87fe2f931a0530a8c998db7737085` |
+| SAN | URI `https://film-registry.utopia-world.dev/` |
+| Key usage | `digitalSignature` (critical); EKU `documentSigning` (1.3.6.1.5.5.7.3.36) |
+| Valid | 2026-12-25 to 2027-12-25 |
+
+To replace it before it expires, run `deploy/certify.sh film-registry` again, then redeploy the registry.
+
 ## Issued: C2PA claim-signing certificates
 
 Under the Utopia C2PA root, for Utopia's own services. Each lasts a year; `trust-list/tools/c2pa_ca.py issue` renews one

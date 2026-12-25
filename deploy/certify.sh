@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Gets the Utopia CA certificate for the Consent Registry's own key and keeps the chain in Secret Manager.
+# Gets the Utopia CA certificate for the Ed25519 key a registry signs its records with, and keeps the chain in Secret
+# Manager.
 #
-#   deploy/consent/certify.sh
+#   deploy/certify.sh consent|film-registry
 #
-# The registry must already answer at https://consent.utopia-world.dev: the CA reads its DID document there and checks
-# that the key is listed. Then run deploy.sh again.
+# The registry must already answer at https://<name>.utopia-world.dev: the CA reads its DID document there and checks
+# that the key is listed. Then run its deploy.sh again.
 set -euo pipefail
+NAME=${1:?usage: certify.sh consent|film-registry}
+case "$NAME" in consent|film-registry) ;; *) echo "no registry $NAME" >&2; exit 1 ;; esac
 PROJECT=utopia-world-identity
 CA=https://ca.utopia-world.dev
-HOST=consent.utopia-world.dev
+HOST=${NAME}.utopia-world.dev
 HERE=$(cd "$(dirname "$0")" && pwd)
 # Its main branch: agent-framework's enroll-wallet can't open HTTPS connections yet
-CA_SRC=${CA_SRC:-$(cd "$HERE/../../../ca-example-cawg" && pwd)}
-ROOT=$HERE/../../pki/utopia-cawg-identity-root-g1.pem
+CA_SRC=${CA_SRC:-$(cd "$HERE/../../ca-example-cawg" && pwd)}
+ROOT=$HERE/../pki/utopia-cawg-identity-root-g1.pem
 DID=did:web:$HOST
 umask 077
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
@@ -24,7 +27,7 @@ gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 [ "$(curl -fsS "https://$HOST/.well-known/did.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" = "$DID" ] ||
   { echo "$DID isn't published yet" >&2; exit 1; }
 (cd "$CA_SRC" && cargo build -q --bin enroll-wallet)
-gc secrets versions access latest --secret consent-issuer-key > "$TMP/key.pem"
+gc secrets versions access latest --secret "$NAME-issuer-key" > "$TMP/key.pem"
 curl -fsS -X POST "$CA/api/invitations" -H 'content-type: application/json' -d '{}' |
   python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["url"])' > "$TMP/invitation"
 "$CA_SRC/target/debug/enroll-wallet" enroll --invitation "$(cat "$TMP/invitation")" --agent "$DID" \
@@ -39,6 +42,6 @@ OUR_KEY=$("$OPENSSL" pkey -in "$TMP/key.pem" -pubout -outform DER | "$OPENSSL" d
 "$OPENSSL" verify -purpose any -CAfile "$ROOT" "$TMP/leaf.pem"
 "$OPENSSL" x509 -in "$TMP/leaf.pem" -noout -subject -serial -enddate
 
-gc secrets describe consent-issuer-certs >/dev/null 2>&1 || gc secrets create consent-issuer-certs --replication-policy automatic
-gc secrets versions add consent-issuer-certs --data-file="$CHAIN"
-echo "now run deploy/consent/deploy.sh to publish it"
+gc secrets describe "$NAME-issuer-certs" >/dev/null 2>&1 || gc secrets create "$NAME-issuer-certs" --replication-policy automatic
+gc secrets versions add "$NAME-issuer-certs" --data-file="$CHAIN"
+echo "now run deploy/$NAME/deploy.sh to publish it"

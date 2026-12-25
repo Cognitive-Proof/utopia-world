@@ -17,7 +17,7 @@
 #   - the service account utopia-consent-runtime, limited to those and the secret resend-api-key (deploy/ca/deploy.sh)
 #
 # The secret consent-issuer-certs is optional: the Utopia CA chain for consent-issuer-key, with which the registry signs
-# its records. The CA reads the key from the live DID document, so: deploy, run certify.sh, deploy again.
+# its records. The CA reads the key from the live DID document, so: deploy, run ../certify.sh, deploy again.
 #
 # Sign-ins and signings in progress are in memory: one instance, CPU always allocated while it runs. It scales to zero,
 # which signs people out.
@@ -137,4 +137,4 @@ gc beta run domain-mappings describe --domain "$DOMAIN" --region "$REGION" >/dev
 
 URL=$(gc run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
 echo "== Deployed: $URL (https://$DOMAIN)"
-have consent-issuer-certs || echo "Its records aren't signed yet: once https://$DOMAIN answers, run deploy/consent/certify.sh, then this again."
+have consent-issuer-certs || echo "Its records aren't signed yet: once https://$DOMAIN answers, run deploy/certify.sh consent, then this again."

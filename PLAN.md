@@ -50,7 +50,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | Service | Repo | State |
 |---|---|---|---|
-| `film-registry` | Utopia Film Registry | `utopia-film-registry` | built, with a deploy script and a claim-signing certificate; never deployed. Needs DNS, Utopia ID redeployed with it as a client, and a Utopia CA certificate for its records |
+| `film-registry` | Utopia Film Registry | `utopia-film-registry` | live since 24 Dec 2026 |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
 | `music-registry` | Utopia Music Registry (TRQP) | none yet | planned |
@@ -136,7 +136,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
 5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
    - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services. Both lists published 24 Dec 2026, and the signer's fingerprint is on the landing page.
    - Turn on the monitor: `trust-list/README.md` says how.
-   - Deploy the Film Registry (phase 5). All five services have their C2PA certificates; Type-O, PixelPusher, the Newspaper and Consent are live with theirs.
+   - Done: all five services that sign manifests are live with their own C2PA certificates.
    - Get the Newspaper's publisher a Utopia CA certificate, as AUTRA has. Until then its photos are Valid, not Trusted: their C2PA signatures are trusted, but their CAWG identities come from its own test root.
    - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent and the Film Registry don't time-stamp at all, so their signatures stop being trusted when their certificates end (24 December 2027).
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
@@ -268,7 +268,8 @@ came from.
   link to a public record (`cawg.registry`), which names nobody and says whether each consent still stands. Live since
   24 Dec 2026. Left: a full signing with real wallets on the live site.
 - **Utopia Film Registry** (`film-registry`) gives a film a permanent URL for the `cawg.registry` assertion in its
-  encodes. Sign-in is with Utopia ID. Left: a claim-signing certificate, DNS and the first deploy.
+  encodes. Sign-in is with Utopia ID. Live since
+  24 Dec 2026. Left: registering a film and signing a video with a real wallet on the live site.
 - **Utopia Verifier** (`verify`, repo `utopia-verifier`) shows all of it for a text or a media file: who signed it,
   whether it changed, its consents, whether they were withdrawn, and what the trust registries say. Decided 24 Dec 2026:
   the page takes over `verify.utopia-world.dev`. Utopia ID, the hospital and the store already call that host for

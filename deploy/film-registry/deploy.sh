@@ -205,12 +205,6 @@ if [ -z "$HAVE_CERTS" ]; then
 
 The registry is up but can't sign records yet: its key has no certificate. To get one:
   1. Wait until https://${DOMAIN}/.well-known/did.json answers (DNS and the managed certificate).
-  2. Get an invitation at https://ca.utopia-world.dev and enroll the key with did-web proofing, from ca-example-cawg:
-       cargo run --bin enroll-wallet -- enroll --invitation '<url>' --agent did:web:${DOMAIN} --key ${LOCAL_KEY}
-     (the key file must be the one in the ${KEY_SECRET} secret; if it isn't local, read it with
-      gcloud secrets versions access latest --secret ${KEY_SECRET})
-  3. Store the chain it writes (leaf, then the root) and redeploy:
-       gcloud --project ${PROJECT} secrets create ${CERTS_SECRET} --replication-policy automatic --data-file <serial>.chain.pem
-       $0
+  2. Run deploy/certify.sh film-registry, then this again.
 NEXT
 fi
