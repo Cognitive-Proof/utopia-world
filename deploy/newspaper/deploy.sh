@@ -14,15 +14,15 @@
 #   - a private bucket for post files (the signed article, manifests, photo and the private submission
 #     ZIP), mounted at /data/posts
 #   - the secrets newspaper-claim-key and newspaper-claim-chain, its C2PA claim signer (../claim.sh)
-#   - secrets from the newspaper's *test* PKI in utopia-newspaper/pki (made by its scripts/make-pki.sh):
-#     newspaper-agent-chain and newspaper-agent-key (the publisher's cawg.publisher identity and consent
-#     credential issuer), and newspaper-cawg-root (the CAWG root for the publisher and the wallets)
+#   - the secret newspaper-agent-key, from utopia-newspaper/pki (made by its scripts/make-pki.sh): the publisher's key,
+#     which signs its cawg.publisher identity and the consent credentials, and is in its DID document
 #   - the service account utopia-newspaper-runtime, limited to those
 #
-# For now the newspaper runs on its own test CAWG root, not the Utopia root: its publisher certificate comes
-# from that test root, and the test wallet (did-com-o-tron's test-agent --pki utopia-newspaper/pki) holds
-# a participant@example.com certificate from it. Moving to the Utopia root needs a Utopia CA certificate for
-# the publisher key, as AUTRA has.
+# It uses utopia-cawg-root (made by deploy/type-o) as the CAWG root for itself and for contributors' wallets, so a
+# contributor needs a certificate from the Utopia CA for the email they submit.
+#
+# The secret newspaper-publisher-certs is optional: the Utopia CA chain for the publisher's key. The CA reads the key
+# from the live DID document, so: deploy, run ../certify.sh newspaper, deploy again. Until then nothing can be published.
 #
 # Consent sessions live in memory and run while the page waits: one instance, session affinity, CPU
 # always allocated while it runs. It still scales to zero.
@@ -79,14 +79,18 @@ secret() { # name file
 }
 . "$HERE/../claim.sh"
 claim_secrets newspaper
-secret newspaper-agent-chain "$PKI/agent.chain.pem"
 secret newspaper-agent-key "$PKI/agent.key"
-secret newspaper-cawg-root "$PKI/cawg-root.pem"
+SECRETS=(newspaper-claim-chain newspaper-claim-key newspaper-agent-key utopia-cawg-root)
+HAVE_CERTS=
+if gc secrets describe newspaper-publisher-certs >/dev/null 2>&1; then
+  SECRETS+=(newspaper-publisher-certs)
+  HAVE_CERTS=1
+fi
 
 echo "== Service account"
 gc iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1 ||
   gc iam service-accounts create "$SA" --display-name "Utopia Newspaper (Cloud Run)"
-for s in newspaper-claim-chain newspaper-claim-key newspaper-agent-chain newspaper-agent-key newspaper-cawg-root; do
+for s in "${SECRETS[@]}"; do
   retry gc secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -112,9 +116,13 @@ C2PA_CERT_CHAIN_FILE: "/secrets/c2pa-chain/chain.pem"
 C2PA_PRIVATE_KEY_FILE: "/secrets/c2pa-key/key.pem"
 STORE_ORIGINALS_ENABLED: "true"
 CAWG_ROOT_FILE: "/secrets/cawg-root/root.pem"
-AGENT_CHAIN_FILE: "/secrets/agent-chain/chain.pem"
 AGENT_KEY_FILE: "/secrets/agent-key/key.pem"
 ENV
+SET_SECRETS="/secrets/c2pa-chain/chain.pem=newspaper-claim-chain:latest,/secrets/c2pa-key/key.pem=newspaper-claim-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest"
+if [ -n "$HAVE_CERTS" ]; then
+  echo 'AGENT_CHAIN_FILE: "/secrets/agent-chain/chain.pem"' >> "$ENVFILE"
+  SET_SECRETS+=",/secrets/agent-chain/chain.pem=newspaper-publisher-certs:latest"
+fi
 gc run deploy "$SERVICE" \
   --region "$REGION" \
   --image "${IMAGE%:*}@${DIGEST}" \
@@ -127,7 +135,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
-  --set-secrets "/secrets/c2pa-chain/chain.pem=newspaper-claim-chain:latest,/secrets/c2pa-key/key.pem=newspaper-claim-key:latest,/secrets/cawg-root/root.pem=newspaper-cawg-root:latest,/secrets/agent-chain/chain.pem=newspaper-agent-chain:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest" \
+  --set-secrets "$SET_SECRETS" \
   --clear-volumes --clear-volume-mounts \
   --add-volume "name=posts,type=cloud-storage,bucket=${BUCKET},mount-options=uid=65534;gid=65534"  \
   --add-volume-mount "volume=posts,mount-path=/data/posts" \
@@ -140,3 +148,4 @@ gc beta run domain-mappings describe --domain "$DOMAIN" --region "$REGION" >/dev
 
 URL=$(gc run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
 echo "== Deployed: $URL (https://$DOMAIN)"
+[ -n "$HAVE_CERTS" ] || echo "Nothing can be published yet: once https://$DOMAIN answers, run deploy/certify.sh newspaper, then this again."
