@@ -277,6 +277,52 @@ came from.
   `credential-verifying-service`), so those paths must keep answering when the page moves in. An API for checking texts
   and media, for other services to use, may come later. Left: the first deploy.
 
+## Phase 6: an agent signs for a person
+
+Planned 25 Dec 2026, not started. It comes after what's left of phase 5: deploying the Verifier page, and signing with
+real wallets on the live sites.
+
+The goal: Alice lets an AI agent sign for her, for a few days and in one role. The file says so, and the Verifier shows
+"Alice, via Example Editing Agent (AI)". It tries out Route A of the delegated signing proposal
+([cawg-certificate-policy PR 15](https://github.com/decentralized-identity/cawg-certificate-policy/pull/15)), a draft
+that CAWG hasn't adopted. In that route an aggregator checks the permission (a ZCAP, signed by Alice) and issues an
+identity claims aggregation (ICA) credential with the proof inside.
+
+### What to build
+
+1. **Aggregator.** Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs accepts no other key type
+   for them. `credential-signing-service` signs ES256 JWTs today, so extend it or write a small new service. Alice proves
+   who she is by presenting her Citizen Card, which is already bound to her wallet's Ed25519 `did:key`; that same key
+   signs the ZCAP. Social login can come later.
+2. **Wallet** (Open Wallet Tauri). Shows the agent, the role and the end date, signs the ZCAP, lists active permissions
+   and revokes them. It already makes `eddsa-jcs-2022` proofs, but its present delegations are another format.
+3. **Agent.** A small client with its own `did:key` that signs an invocation for each file and submits the work to the
+   Newspaper, which has to accept ICA identities as well as X.509 ones.
+4. **Revocation.** A Bitstring Status List for ZCAPs. `utopia-didcomm-kit` has the list; decide who hosts it.
+5. **Verifier page.** Checks the delegation as well as the ICA credential, trusts the aggregator's DID, and shows both
+   parties.
+6. **Governance.** A Utopia registry authorizes the aggregator to issue ICA credentials. Decide which one.
+7. **Time stamps.** The identity signature needs a trusted time stamp, so that a file stays valid after the permission
+   ends. This depends on the time-stamping move in phase 1, step 5.
+
+### The scenario
+
+Delegate → the agent signs → verify → revoke → the agent is refused → the first file still verifies. It must also fail
+for a role Alice didn't grant, an expired permission, another agent's key, and an invocation copied to another file.
+
+### Limits and open points
+
+- **Identity type.** Decided 25 Dec 2026: treat the Citizen Card as an identity document that Utopia has verified. The
+  ICA credential uses `cawg.document_verification`, with the Citizenship Office as the provider and the name exactly as
+  on the card. Citizenship is really self-declared, which is fine here because nothing outside Utopia trusts it.
+- **Older validators** accept the file but show Alice without the agent.
+- **Route B waits.** In that route no aggregator takes part. It depends on CAWG's work on W3C credentials
+  ([PR 252](https://github.com/decentralized-identity/cawg-identity-assertion/pull/252) and
+  [PR 303](https://github.com/decentralized-identity/cawg-identity-assertion/pull/303)). PR 303 also asks whether ICA
+  should be deprecated, so keep the ZCAP code separate from the ICA code.
+- **An earlier design exists.** `did-com-o-tron` already has delegation with X.509, where the agent signs as itself and
+  the permission sits in a `cawg.delegation` assertion. This phase doesn't replace it.
+
 ## What every service repo must provide
 
 | | |
