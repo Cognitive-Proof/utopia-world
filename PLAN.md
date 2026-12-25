@@ -69,21 +69,22 @@ unless marked local. When a service goes live or moves, change this table and `s
 - `didcomm-tauri-wallet` (Open Wallet Tauri): the desktop wallet
 - `owt-interop` (local, no remote): runs that wallet against other projects, by hand
 
-## Three lists, three jobs
+## Four lists, four jobs
 
-The governance proposal (19 Dec 2026) needs one signed list. The certificate world needs two, because CAWG identity and C2PA claim signing answer different questions.
+The governance proposal (19 Dec 2026) needs one signed list. The certificate world needs two, because CAWG identity and C2PA claim signing answer different questions. Delegated signing needs a fourth, for issuers that are trusted by DID.
 
 | List | What it names | Who reads it | When |
 |---|---|---|---|
 | **CAWG identity trust list** | Root CA certificates whose leaves may sign `cawg.x509.cose` identity assertions | Validators checking an X.509 identity assertion | Phase 1 |
 | **C2PA claim-signing trust list** | Root CA certificates whose leaves may sign C2PA claims | Validators checking which app or service made a manifest | Phase 1 |
 | **Trusted registry list** (proposal §6) | Governance authorities and their TRQP endpoints, bound to the credential namespaces they answer for | Validators checking whether a VC issuer was authorized | Phase 2 |
+| **Identity aggregator trust list** | Services whose identity claims aggregation (ICA) credentials are trusted, by DID and public key | Validators checking an ICA identity assertion | [Phase 6](#the-aggregator-trust-list) |
 
 A list doesn't issue certificates. Utopia still needs a root CA, and the trust list is how validators learn to trust it. `ca-example-cawg` already makes a root on first start; Phase 1 gives it a proper Utopia root and publishes that root on the list.
 
 Utopia publishes **its own lists**, with Utopia as the scheme operator, signed by its own key. It does not use the Cognitive Proof dev list. That keeps the world self-contained and rehearses the proposal's requirement that a trust list has its own anchor and update mechanism.
 
-All three can come from the same pipeline, `trust-list/`, under the same signer. It builds and signs ETSI TS 119 602 lists (JAdES JWS) with append-only status history. The trusted registry list shares the signer, the bucket and the publish command, but has a format of its own (see [Phase 2](#the-trusted-registry-list)), because ETSI's is built around certificates.
+All four can come from the same pipeline, `trust-list/`, under the same signer. It builds and signs ETSI TS 119 602 lists (JAdES JWS) with append-only status history. The trusted registry list shares the signer, the bucket and the publish command, but has a format of its own (see [Phase 2](#the-trusted-registry-list)), because ETSI's is built around certificates. The aggregator list keeps ETSI's format, which also has fields for DIDs and public keys.
 
 ### Signing the lists: locally, for now
 
@@ -288,35 +289,87 @@ The goal: Alice lets an AI agent sign for her, for a few days and in one role. T
 that CAWG hasn't adopted. In that route an aggregator checks the permission (a ZCAP, signed by Alice) and issues an
 identity claims aggregation (ICA) credential with the proof inside.
 
+### How Alice delegates
+
+Decided 25 Dec 2026: the ZCAP is signed by a temporary key, made in the browser for that one permission and then thrown
+away. The ZCAP can still be checked afterwards, because its `did:key` contains the public key. So there is no key to
+store, back up or recover.
+
+1. Alice opens the delegation page and chooses the agent, the role and the end date.
+2. She presents her Citizen Card from Open Wallet.
+3. When she approves, the page makes a non-exportable Ed25519 key, in memory only.
+4. That key signs the aggregator's challenge, which links the new `did:key` to Alice, and then the ZCAP.
+5. Once the aggregator confirms that it has both, the page drops the key. If she closes the page earlier, she starts
+   again.
+
+To see or revoke her permissions, or to renew one, she presents her card again.
+
 ### What to build
 
 1. **Aggregator.** Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs accepts no other key type
-   for them. `credential-signing-service` signs ES256 JWTs today, so extend it or write a small new service. Alice proves
-   who she is by presenting her Citizen Card, which is already bound to her wallet's Ed25519 `did:key`; that same key
-   signs the ZCAP. Social login can come later.
-2. **Wallet** (Open Wallet Tauri). Shows the agent, the role and the end date, signs the ZCAP, lists active permissions
-   and revokes them. It already makes `eddsa-jcs-2022` proofs, but its present delegations are another format.
+   for them. `credential-signing-service` signs ES256 JWTs today, so extend it or write a small new service. It checks
+   Alice's Citizen Card, links each temporary DID to her, and keeps that link at least until the permission ends: without
+   it, it can't issue credentials for the agent. Social login can come later.
+2. **Delegation page.** Part of the aggregator's site. It shows the agent, the role and the end date, says what will be
+   public in the file, signs the ZCAP, and lists and revokes permissions. Start from the key, signing and approval code
+   in `consent-a-tron/wallet`, without its key storage. Its proofs always say `assertionMethod`, and a ZCAP needs
+   `capabilityDelegation` and a `capabilityChain`. Allow no framing and no third-party scripts. Open Wallet Tauri only
+   presents the card, so it shouldn't need to change.
 3. **Agent.** A small client with its own `did:key` that signs an invocation for each file and submits the work to the
    Newspaper, which has to accept ICA identities as well as X.509 ones.
-4. **Revocation.** A Bitstring Status List for ZCAPs. `utopia-didcomm-kit` has the list; decide who hosts it.
-5. **Verifier page.** Checks the delegation as well as the ICA credential, trusts the aggregator's DID, and shows both
-   parties.
-6. **Governance.** A Utopia registry authorizes the aggregator to issue ICA credentials. Decide which one.
+4. **Revocation.** A Bitstring Status List for ZCAPs. `utopia-didcomm-kit` has the list. The aggregator
+   hosts it, and updates it when Alice revokes a permission after presenting her card.
+5. **Verifier page.** Checks the delegation as well as the ICA credential, and shows both parties. It reads the
+   aggregator list and passes the trusted DIDs to c2pa-rs (`trusted_ica_issuers`). That setting is only a list of DIDs,
+   so the page checks the key and the dates itself.
+6. **Aggregator trust list.** Names the aggregator as a trusted issuer: see [below](#the-aggregator-trust-list).
 7. **Time stamps.** The identity signature needs a trusted time stamp, so that a file stays valid after the permission
    ends. This depends on the time-stamping move in phase 1, step 5.
+
+### The aggregator trust list
+
+Decided 25 Dec 2026: a fourth signed list, the **Utopia Identity Aggregator Trust List**, names the services whose ICA
+credentials Utopia trusts. The Identity Assertion specification tells validators to keep such a list, but CAWG hasn't
+said who belongs on one, so this is Utopia's own. It has one entry at first:
+
+| Field | |
+|---|---|
+| Name | Utopia Delegation Service (TEST) |
+| DID | a `did:web` on the service's own host, e.g. `did:web:delegate.utopia-world.dev`. In ETSI's `OtherIds` |
+| Public key | its Ed25519 key, so that a changed DID document is noticed. In ETSI's `PublicKeyValues` |
+| Status | trusted or untrusted, with dates, as on the other lists |
+
+- **Not on the CAWG identity list.** That one names root certificates, and its readers expect a certificate in every
+  entry. The service isn't a certificate authority, and ICA issuers are trusted by DID.
+- **Not a registry.** The trusted registry list says which registry to ask about an issuer. This list names the issuer
+  itself, so no registry has to authorize the aggregator. Reconsider that if there are several aggregators.
+- **What a listing means.** Utopia trusts the service to identify people and check permissions. It vouches for no agent.
+- **Pipeline.** `trust-list/` accepts only certificates today: the entry format, build, validation and checks of older
+  versions need to take a DID and a key. The signer, bucket, server and publish command stay the same.
+- **Removal.** Mark the entry untrusted from a date, and never delete it. Files with a trusted time stamp from before
+  then are judged by its status at that time. Someone has to sign and publish the change by hand, so it isn't immediate.
 
 ### The scenario
 
 Delegate → the agent signs → verify → revoke → the agent is refused → the first file still verifies. It must also fail
 for a role Alice didn't grant, an expired permission, another agent's key, and an invocation copied to another file.
+Someone else's card must not show or revoke Alice's permissions. An aggregator that isn't on the list, or whose key isn't
+the listed one, must not be trusted. Once it is marked untrusted, its new files must not be trusted either, while those
+time-stamped earlier still are.
 
 ### Limits and open points
 
 - **Identity type.** Decided 25 Dec 2026: treat the Citizen Card as an identity document that Utopia has verified. The
   ICA credential uses `cawg.document_verification`, with the Citizenship Office as the provider and the name exactly as
   on the card. Citizenship is really self-declared, which is fine here because nothing outside Utopia trusts it.
+- **The aggregator is trusted more.** It alone says that a temporary key was Alice's. Open: should the challenge for her
+  card include a hash of the ZCAP, so that the aggregator keeps evidence signed by her card's key? The temporary key
+  would then be made before she presents the card, and last a minute or two instead of seconds.
+- **Whoever can present her card can delegate or revoke.** Tell Alice each time. Decide how.
+- **Renewal.** The proposal limits an AI agent's permission to 7 days, so a longer one needs Alice again each week.
 - **Older validators** accept the file but show Alice without the agent.
-- **Route B waits.** In that route no aggregator takes part. It depends on CAWG's work on W3C credentials
+- **Route B waits.** In that route no aggregator takes part. It uses a reusable credential for a lasting DID, which
+  temporary keys don't fit, and depends on CAWG's work on W3C credentials
   ([PR 252](https://github.com/decentralized-identity/cawg-identity-assertion/pull/252) and
   [PR 303](https://github.com/decentralized-identity/cawg-identity-assertion/pull/303)). PR 303 also asks whether ICA
   should be deprecated, so keep the ZCAP code separate from the ICA code.
