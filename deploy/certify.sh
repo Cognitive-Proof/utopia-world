@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Gets the Utopia CA certificate for the Ed25519 key a registry signs its records with, and keeps the chain in Secret
-# Manager.
+# Gets the Utopia CA certificate for a service's Ed25519 key, and keeps the chain in Secret Manager: the key a registry
+# signs its records with, or the Newspaper's publisher key.
 #
-#   deploy/certify.sh consent|film-registry
+#   deploy/certify.sh consent|film-registry|newspaper
 #
-# The registry must already answer at https://<name>.utopia-world.dev: the CA reads its DID document there and checks
+# The service must already answer at https://<name>.utopia-world.dev: the CA reads its DID document there and checks
 # that the key is listed. Then run its deploy.sh again.
 set -euo pipefail
-NAME=${1:?usage: certify.sh consent|film-registry}
-case "$NAME" in consent|film-registry) ;; *) echo "no registry $NAME" >&2; exit 1 ;; esac
+NAME=${1:?usage: certify.sh consent|film-registry|newspaper}
+case "$NAME" in
+  consent|film-registry) KEY_SECRET=$NAME-issuer-key CERTS_SECRET=$NAME-issuer-certs ;;
+  newspaper) KEY_SECRET=newspaper-agent-key CERTS_SECRET=newspaper-publisher-certs ;;
+  *) echo "no service $NAME" >&2; exit 1 ;;
+esac
 PROJECT=utopia-world-identity
 CA=https://ca.utopia-world.dev
 HOST=${NAME}.utopia-world.dev
@@ -27,7 +31,7 @@ gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 [ "$(curl -fsS "https://$HOST/.well-known/did.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')" = "$DID" ] ||
   { echo "$DID isn't published yet" >&2; exit 1; }
 (cd "$CA_SRC" && cargo build -q --bin enroll-wallet)
-gc secrets versions access latest --secret "$NAME-issuer-key" > "$TMP/key.pem"
+gc secrets versions access latest --secret "$KEY_SECRET" > "$TMP/key.pem"
 curl -fsS -X POST "$CA/api/invitations" -H 'content-type: application/json' -d '{}' |
   python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["url"])' > "$TMP/invitation"
 "$CA_SRC/target/debug/enroll-wallet" enroll --invitation "$(cat "$TMP/invitation")" --agent "$DID" \
@@ -42,6 +46,6 @@ OUR_KEY=$("$OPENSSL" pkey -in "$TMP/key.pem" -pubout -outform DER | "$OPENSSL" d
 "$OPENSSL" verify -purpose any -CAfile "$ROOT" "$TMP/leaf.pem"
 "$OPENSSL" x509 -in "$TMP/leaf.pem" -noout -subject -serial -enddate
 
-gc secrets describe "$NAME-issuer-certs" >/dev/null 2>&1 || gc secrets create "$NAME-issuer-certs" --replication-policy automatic
-gc secrets versions add "$NAME-issuer-certs" --data-file="$CHAIN"
+gc secrets describe "$CERTS_SECRET" >/dev/null 2>&1 || gc secrets create "$CERTS_SECRET" --replication-policy automatic
+gc secrets versions add "$CERTS_SECRET" --data-file="$CHAIN"
 echo "now run deploy/$NAME/deploy.sh to publish it"

@@ -135,9 +135,9 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Create a new Resend API key for Utopia, sending-only and limited to `utopia-world.dev`, rather than reusing consent-a-tron's key, so either one can be revoked without breaking the other. Store it in Secret Manager as `resend-api-key` and mount it as `RESEND_API_KEY`.
 5. **Publish Utopia's trust lists** at `trust.utopia-world.dev`, signed locally (see [Signing the lists](#signing-the-lists-locally-for-now)):
    - Done: Utopia's copy of the `trust-list-c2pa` pipeline, signing with a local key; the C2PA root; both lists; the publish command; and the script that certifies services. Both lists published 24 Dec 2026, and the signer's fingerprint is on the landing page.
-   - Turn on the monitor: `trust-list/README.md` says how.
+   - Done: the monitor is on.
    - Done: all five services that sign manifests are live with their own C2PA certificates.
-   - Get the Newspaper's publisher a Utopia CA certificate, as AUTRA has. Until then its photos are Valid, not Trusted: their C2PA signatures are trusted, but their CAWG identities come from its own test root.
+   - Done: the Newspaper's publisher has a Utopia CA certificate, and the Newspaper uses the Utopia CAWG root, so its new photos can be Trusted once a contributor signs with a Utopia CA wallet. Not yet tried on the live site.
    - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent and the Film Registry don't time-stamp at all, so their signatures stop being trusted when their certificates end (24 December 2027).
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).
