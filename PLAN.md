@@ -52,6 +52,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 |---|---|---|---|
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | live since 24 Dec 2026 |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
+| `delegate` | Utopia Delegation Service: lets an agent sign for a person (phase 6) | `utopia-delegate` | runs locally, not deployed |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
 | `music-registry` | Utopia Music Registry (TRQP) | none yet | planned |
 
@@ -280,8 +281,9 @@ came from.
 
 ## Phase 6: an agent signs for a person
 
-Planned 25 Dec 2026, not started. It comes after what's left of phase 5: deploying the Verifier page, and signing with
-real wallets on the live sites.
+Planned and started 25 Dec 2026. The aggregator, the delegation page and an example agent work locally, in
+[`utopia-delegate`](https://github.com/Cognitive-Proof/utopia-delegate). The rest comes after what's left of phase 5:
+deploying the Verifier page, and signing with real wallets on the live sites.
 
 The goal: Alice lets an AI agent sign for her, for a few days and in one role. The file says so, and the Verifier shows
 "Alice, via Example Editing Agent (AI)". It tries out Route A of the delegated signing proposal
@@ -296,35 +298,39 @@ away. The ZCAP can still be checked afterwards, because its `did:key` contains t
 store, back up or recover.
 
 1. Alice opens the delegation page and chooses the agent, the role and the end date.
-2. She presents her Citizen Card from Open Wallet.
+2. The page sends her to Utopia ID, where she presents her Citizen Card from her wallet. Utopia ID checks it, and tells the
+   aggregator the name on it and an ID for her that only the aggregator gets.
 3. When she approves, the page makes a non-exportable Ed25519 key, in memory only.
-4. That key signs the aggregator's challenge, which links the new `did:key` to Alice, and then the ZCAP.
+4. That key signs the ZCAP, and then the aggregator's challenge with the ZCAP's ID, which links the new `did:key` to Alice.
 5. Once the aggregator confirms that it has both, the page drops the key. If she closes the page earlier, she starts
    again.
 
-To see or revoke her permissions, or to renew one, she presents her card again.
+To see or revoke her permissions, or to renew one, she presents her card again. Utopia ID asks for it every time.
+
+Decided 25 Dec 2026: the card goes through Utopia ID, not straight to the aggregator. The aggregator then needs no wallet
+messaging and never sees the card, and it knows Alice even when she has a new wallet. In return it has to trust Utopia ID,
+and the card itself doesn't sign the permission.
 
 ### What to build
 
-1. **Aggregator.** Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs accepts no other key type
-   for them. `credential-signing-service` signs ES256 JWTs today, so extend it or write a small new service. It checks
-   Alice's Citizen Card, links each temporary DID to her, and keeps that link at least until the permission ends: without
-   it, it can't issue credentials for the agent. Social login can come later.
-2. **Delegation page.** Part of the aggregator's site. It shows the agent, the role and the end date, says what will be
-   public in the file, signs the ZCAP, and lists and revokes permissions. Start from the key, signing and approval code
-   in `consent-a-tron/wallet`, without its key storage. Its proofs always say `assertionMethod`, and a ZCAP needs
-   `capabilityDelegation` and a `capabilityChain`. Allow no framing and no third-party scripts. Open Wallet Tauri only
-   presents the card, so it shouldn't need to change.
-3. **Agent.** A small client with its own `did:key` that signs an invocation for each file and submits the work to the
-   Newspaper, which has to accept ICA identities as well as X.509 ones.
-4. **Revocation.** A Bitstring Status List for ZCAPs. `utopia-didcomm-kit` has the list. The aggregator
-   hosts it, and updates it when Alice revokes a permission after presenting her card.
-5. **Verifier page.** Checks the delegation as well as the ICA credential, and shows both parties. It reads the
+1. **Aggregator.** Built, not deployed. Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs
+   accepts no other key type for them. It signs Alice in with Utopia ID, links each temporary DID to her, and keeps that
+   link until 30 days after the permission ends: without it, it can't issue credentials for the agent. Before it goes
+   live, register it as a client of Utopia ID. Social login can come later.
+2. **Delegation page.** Built. Part of the aggregator's site. It shows the agent, the role and the end date, says what will
+   be public in the file, signs the ZCAP, and lists and revokes permissions. It allows no framing and no third-party
+   scripts. Open Wallet Tauri only presents the card to Utopia ID, so it doesn't need to change.
+3. **Agent.** A small client with its own `did:key` that signs an invocation for each file: built, in `utopia-delegate`.
+   Still to do: it submits the work to the Newspaper, which has to accept ICA identities as well as X.509 ones.
+4. **Revocation.** Built. A Bitstring Status List for ZCAPs, which the aggregator hosts, and updates when Alice revokes a
+   permission after presenting her card.
+5. **Verifier page.** Checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
+   delegations, so without this nobody sees that an agent signed. The code to check one is in `utopia-delegate`. It reads the
    aggregator list and passes the trusted DIDs to c2pa-rs (`trusted_ica_issuers`). That setting is only a list of DIDs,
    so the page checks the key and the dates itself.
 6. **Aggregator trust list.** Names the aggregator as a trusted issuer: see [below](#the-aggregator-trust-list).
 7. **Time stamps.** The identity signature needs a trusted time stamp, so that a file stays valid after the permission
-   ends. This depends on the time-stamping move in phase 1, step 5.
+   ends. The aggregator issues nothing without one. Which authority it uses depends on the time-stamping move in phase 1, step 5.
 
 ### The aggregator trust list
 
@@ -362,9 +368,10 @@ time-stamped earlier still are.
 - **Identity type.** Decided 25 Dec 2026: treat the Citizen Card as an identity document that Utopia has verified. The
   ICA credential uses `cawg.document_verification`, with the Citizenship Office as the provider and the name exactly as
   on the card. Citizenship is really self-declared, which is fine here because nothing outside Utopia trusts it.
-- **The aggregator is trusted more.** It alone says that a temporary key was Alice's. Open: should the challenge for her
-  card include a hash of the ZCAP, so that the aggregator keeps evidence signed by her card's key? The temporary key
-  would then be made before she presents the card, and last a minute or two instead of seconds.
+- **The aggregator and Utopia ID are trusted more.** The aggregator alone says that a temporary key was Alice's, and it
+  takes Utopia ID's word for who she is. If either is compromised, someone else could delegate in her name. Her card's key
+  could sign a hash of the ZCAP as evidence, but not through Utopia ID as it is: the aggregator would have to talk to her
+  wallet itself. Not planned.
 - **Whoever can present her card can delegate or revoke.** Tell Alice each time. Decide how.
 - **Renewal.** The proposal limits an AI agent's permission to 7 days, so a longer one needs Alice again each week.
 - **Older validators** accept the file but show Alice without the agent.
