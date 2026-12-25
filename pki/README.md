@@ -92,3 +92,31 @@ AUTRA serves the chain as `x5c` on `#key-1-x509` in its DID document; the deploy
 | Valid | 2026-12-19 to 2027-12-19 |
 
 Renew before it expires with `enroll-wallet renew` (ca-example-cawg), then update the secret and redeploy AUTRA.
+
+## Issued: the Film Registry's document-signing certificate
+
+The Film Registry's Ed25519 record-signing key (`pki/private/film-registry/issuer.key`, not in git), certified by the
+Utopia CA after did-web proofing with `deploy/certify.sh film-registry`. The registry serves the chain as `x5c` in its
+DID document and in each record; it is in the secret `film-registry-issuer-certs`.
+
+| | |
+|---|---|
+| Serial | `37b87fe2f931a0530a8c998db7737085` |
+| SAN | URI `https://film-registry.utopia-world.dev/` |
+| Key usage | `digitalSignature` (critical); EKU `documentSigning` (1.3.6.1.5.5.7.3.36) |
+| Valid | 2026-12-25 to 2027-12-25 |
+
+To replace it before it expires, run `deploy/certify.sh film-registry` again, then redeploy the registry.
+
+## Issued: C2PA claim-signing certificates
+
+Under the Utopia C2PA root, for Utopia's own services. Each lasts a year; `trust-list/tools/c2pa_ca.py issue` renews one
+with the same key, and the service's deploy script uploads it. The keys are in `pki/private/c2pa/`.
+
+| Service | File | Serial | Valid |
+|---|---|---|---|
+| Type-O | [`c2pa/type-o.chain.pem`](c2pa/type-o.chain.pem) (leaf, then the root) | `21C7C346E8228C5DDB143266E960A7AF2CDB7A96` | 2026-12-24 to 2027-12-24 |
+| PixelPusher | [`c2pa/pixelpusher.chain.pem`](c2pa/pixelpusher.chain.pem) | `6BB553C14C1EFB6ACE5BBE708D8E53115C791F06` | 2026-12-24 to 2027-12-24 |
+| Utopia Newspaper | [`c2pa/newspaper.chain.pem`](c2pa/newspaper.chain.pem) | `265AB8A3D1A1AAE52D89DED1BED94BDB674313D7` | 2026-12-24 to 2027-12-24 |
+| Utopia Consent Registry | [`c2pa/consent.chain.pem`](c2pa/consent.chain.pem) | `186F7D21869514853828F013270716685E70E79A` | 2026-12-24 to 2027-12-24 |
+| Utopia Film Registry | [`c2pa/film-registry.chain.pem`](c2pa/film-registry.chain.pem) (Ed25519) | `1A2378D3A708558E3537127132F577402F72984F` | 2026-12-24 to 2027-12-24 |

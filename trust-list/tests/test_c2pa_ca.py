@@ -46,6 +46,15 @@ def test_certifies_a_key_the_service_has(pki, tmp_path):
     assert chain(pki, "film-registry")[0].public_key() == key.public_key()
 
 
+def test_makes_an_ed25519_key_when_asked(pki):
+    args = ["--pki", str(pki), "issue", "film-registry", "Utopia Film Registry"]
+    main([*args, "--ed25519"])
+    first = chain(pki, "film-registry")[0]
+    assert isinstance(first.public_key(), ed25519.Ed25519PublicKey)
+    main(args)  # renewing keeps it
+    assert chain(pki, "film-registry")[0].public_key() == first.public_key()
+
+
 def test_never_replaces_the_root(pki):
     with pytest.raises(SystemExit, match="not replacing"):
         main(["--pki", str(pki), "root"])

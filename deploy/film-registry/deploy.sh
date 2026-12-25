@@ -20,15 +20,11 @@
 #     Shared with Utopia ID (CLIENT_SECRET_UTOPIA_FILM_REGISTRY), whichever deploy runs first makes it. Utopia ID's
 #     config/clients.json must list utopia-film-registry, and Utopia ID must be redeployed with it
 #     (deploy/phase4/deploy.sh id) before anyone can sign in.
-#   - the secret film-registry-claim-key: a new Ed25519 key that signs C2PA claims, kept locally in
-#     pki/private/film-registry/claim.key
+#   - the secrets film-registry-claim-key and film-registry-claim-chain, its C2PA claim signer (../claim.sh)
 #   - the bucket utopia-world-identity-signed-videos: signed videos wait there to be downloaded, and go after 7 days
 #   - the service account utopia-film-registry-run, limited to that database, that bucket and these secrets
 #
-# Optional secrets:
-#   film-registry-claim-certs   the certificate chain for the claim key (PEM, leaf first, root last). Its leaf needs the
-#                               C2PA claim-signing EKU 1.3.6.1.4.1.62558.2.1. Without it everything but signing video
-#                               works. The Utopia CA doesn't issue this kind of certificate yet.
+# Optional secret:
 #   film-registry-issuer-certs  the Utopia CA chain for the issuer key (PEM, leaf first). Without it the
 #                               registry serves its DID document but refuses to save films, because a record
 #                               without x5c would not pass the verifier. Getting the certificate needs the
@@ -47,7 +43,7 @@ SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 KEY_SECRET=film-registry-issuer-key
 CERTS_SECRET=film-registry-issuer-certs
 CLAIM_KEY_SECRET=film-registry-claim-key
-CLAIM_CERTS_SECRET=film-registry-claim-certs
+CLAIM_CHAIN_SECRET=film-registry-claim-chain
 BUCKET=${PROJECT}-signed-videos
 AUTH_SECRET=film-registry-better-auth-secret
 CLIENT_SECRET=utopia-id-client-film-registry
@@ -56,7 +52,6 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 SRC=${1:-$(cd "$ROOT/../utopia-film-registry" && pwd)}
 LOCAL_KEY=$ROOT/pki/private/film-registry/issuer.key
-LOCAL_CLAIM_KEY=$ROOT/pki/private/film-registry/claim.key
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 # A new service account takes a little while to show up in IAM.
@@ -108,7 +103,8 @@ ed25519_secret() {
   gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
 ed25519_secret "$KEY_SECRET" "$LOCAL_KEY"
-ed25519_secret "$CLAIM_KEY_SECRET" "$LOCAL_CLAIM_KEY"
+. "$HERE/../claim.sh"
+claim_secrets film-registry
 if ! gc secrets describe "$AUTH_SECRET" >/dev/null 2>&1; then
   openssl rand -base64 48 | tr -d '\n' | gc secrets create "$AUTH_SECRET" --replication-policy automatic --data-file -
 fi
@@ -116,16 +112,11 @@ fi
 if ! gc secrets describe "$CLIENT_SECRET" >/dev/null 2>&1; then
   openssl rand -hex 32 | tr -d '\n' | gc secrets create "$CLIENT_SECRET" --replication-policy automatic --data-file=-
 fi
-SECRETS=("$KEY_SECRET" "$AUTH_SECRET" "$CLIENT_SECRET" "$CLAIM_KEY_SECRET")
+SECRETS=("$KEY_SECRET" "$AUTH_SECRET" "$CLIENT_SECRET" "$CLAIM_KEY_SECRET" "$CLAIM_CHAIN_SECRET")
 HAVE_CERTS=
 if gc secrets describe "$CERTS_SECRET" >/dev/null 2>&1; then
   SECRETS+=("$CERTS_SECRET")
   HAVE_CERTS=1
-fi
-HAVE_CLAIM_CERTS=
-if gc secrets describe "$CLAIM_CERTS_SECRET" >/dev/null 2>&1; then
-  SECRETS+=("$CLAIM_CERTS_SECRET")
-  HAVE_CLAIM_CERTS=1
 fi
 
 echo "== Service account"
@@ -166,15 +157,12 @@ UTOPIA_ID_ISSUER: "${UTOPIA_ID_ISSUER}"
 UTOPIA_ID_CLIENT_ID: "utopia-film-registry"
 SIGNED_VIDEOS_BUCKET: "${BUCKET}"
 CLAIM_KEY: "/secrets/claim-key/claim.key"
+CLAIM_CERTS: "/secrets/claim-certs/chain.pem"
 ENV
-SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest,/secrets/claim-key/claim.key=${CLAIM_KEY_SECRET}:latest"
+SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest,/secrets/claim-key/claim.key=${CLAIM_KEY_SECRET}:latest,/secrets/claim-certs/chain.pem=${CLAIM_CHAIN_SECRET}:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"
   SET_SECRETS+=",/secrets/issuer-certs/chain.pem=${CERTS_SECRET}:latest"
-fi
-if [ -n "$HAVE_CLAIM_CERTS" ]; then
-  echo 'CLAIM_CERTS: "/secrets/claim-certs/chain.pem"' >> "$ENVFILE"
-  SET_SECRETS+=",/secrets/claim-certs/chain.pem=${CLAIM_CERTS_SECRET}:latest"
 fi
 gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -217,16 +205,6 @@ if [ -z "$HAVE_CERTS" ]; then
 
 The registry is up but can't sign records yet: its key has no certificate. To get one:
   1. Wait until https://${DOMAIN}/.well-known/did.json answers (DNS and the managed certificate).
-  2. Get an invitation at https://ca.utopia-world.dev and enroll the key with did-web proofing, from ca-example-cawg:
-       cargo run --bin enroll-wallet -- enroll --invitation '<url>' --agent did:web:${DOMAIN} --key ${LOCAL_KEY}
-     (the key file must be the one in the ${KEY_SECRET} secret; if it isn't local, read it with
-      gcloud secrets versions access latest --secret ${KEY_SECRET})
-  3. Store the chain it writes (leaf, then the root) and redeploy:
-       gcloud --project ${PROJECT} secrets create ${CERTS_SECRET} --replication-policy automatic --data-file <serial>.chain.pem
-       $0
+  2. Run deploy/certify.sh film-registry, then this again.
 NEXT
-fi
-if [ -z "$HAVE_CLAIM_CERTS" ]; then
-  echo "
-Signing video is off: the claim key has no certificate (secret ${CLAIM_CERTS_SECRET}; see the top of this script)."
 fi

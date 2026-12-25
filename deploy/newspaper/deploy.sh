@@ -13,8 +13,8 @@
 #     signs in with its own identity (OIDC)
 #   - a private bucket for post files (the signed article, manifests, photo and the private submission
 #     ZIP), mounted at /data/posts
+#   - the secrets newspaper-claim-key and newspaper-claim-chain, its C2PA claim signer (../claim.sh)
 #   - secrets from the newspaper's *test* PKI in utopia-newspaper/pki (made by its scripts/make-pki.sh):
-#     newspaper-c2pa-cert-chain and newspaper-c2pa-private-key (the C2PA claim signer),
 #     newspaper-agent-chain and newspaper-agent-key (the publisher's cawg.publisher identity and consent
 #     credential issuer), and newspaper-cawg-root (the CAWG root for the publisher and the wallets)
 #   - the service account utopia-newspaper-runtime, limited to those
@@ -77,8 +77,8 @@ secret() { # name file
   [ -f "$2" ] || { echo "$2 is missing: run utopia-newspaper/scripts/make-pki.sh" >&2; exit 1; }
   gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
-secret newspaper-c2pa-cert-chain "$PKI/claim-signer.chain.pem"
-secret newspaper-c2pa-private-key "$PKI/claim-signer.key"
+. "$HERE/../claim.sh"
+claim_secrets newspaper
 secret newspaper-agent-chain "$PKI/agent.chain.pem"
 secret newspaper-agent-key "$PKI/agent.key"
 secret newspaper-cawg-root "$PKI/cawg-root.pem"
@@ -86,7 +86,7 @@ secret newspaper-cawg-root "$PKI/cawg-root.pem"
 echo "== Service account"
 gc iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1 ||
   gc iam service-accounts create "$SA" --display-name "Utopia Newspaper (Cloud Run)"
-for s in newspaper-c2pa-cert-chain newspaper-c2pa-private-key newspaper-agent-chain newspaper-agent-key newspaper-cawg-root; do
+for s in newspaper-claim-chain newspaper-claim-key newspaper-agent-chain newspaper-agent-key newspaper-cawg-root; do
   retry gc secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -127,7 +127,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
-  --set-secrets "/secrets/c2pa-chain/chain.pem=newspaper-c2pa-cert-chain:latest,/secrets/c2pa-key/key.pem=newspaper-c2pa-private-key:latest,/secrets/cawg-root/root.pem=newspaper-cawg-root:latest,/secrets/agent-chain/chain.pem=newspaper-agent-chain:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest" \
+  --set-secrets "/secrets/c2pa-chain/chain.pem=newspaper-claim-chain:latest,/secrets/c2pa-key/key.pem=newspaper-claim-key:latest,/secrets/cawg-root/root.pem=newspaper-cawg-root:latest,/secrets/agent-chain/chain.pem=newspaper-agent-chain:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest" \
   --clear-volumes --clear-volume-mounts \
   --add-volume "name=posts,type=cloud-storage,bucket=${BUCKET},mount-options=uid=65534;gid=65534"  \
   --add-volume-mount "volume=posts,mount-path=/data/posts" \

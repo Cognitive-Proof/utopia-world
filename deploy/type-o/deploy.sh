@@ -11,9 +11,7 @@
 # Builds from the sibling checkouts' committed HEADs (context.sh): utopia-type-O,
 # c2pa-signing-service-rust, consent-a-tron and two crates of did-com-o-tron. Safe to re-run. Makes, if
 # missing:
-#   - the secrets type-o-c2pa-cert-chain and type-o-c2pa-private-key, from the c2pa-rs ES256 *test*
-#     certificate in c2pa-signing-service-rust/certs/test (validators report it as untrusted; Utopia
-#     has no C2PA signing CA yet)
+#   - the secrets type-o-claim-key and type-o-claim-chain, its C2PA claim signer (../claim.sh)
 #   - the secret utopia-cawg-root (the Utopia CAWG identity root, public), the wallets' trust root
 #   - the service account utopia-type-o-runtime, limited to those secrets
 #
@@ -52,14 +50,14 @@ secret() { # name file
   gc secrets describe "$1" >/dev/null 2>&1 ||
     gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
-secret type-o-c2pa-cert-chain "$GH/c2pa-signing-service-rust/certs/test/es256.pub"
-secret type-o-c2pa-private-key "$GH/c2pa-signing-service-rust/certs/test/es256.pem"
+. "$HERE/../claim.sh"
+claim_secrets type-o
 secret utopia-cawg-root "$HERE/../../pki/utopia-cawg-identity-root-g1.pem"
 
 echo "== Service account"
 gc iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1 ||
   gc iam service-accounts create "$SA" --display-name "Type-O (Cloud Run)"
-for s in type-o-c2pa-cert-chain type-o-c2pa-private-key utopia-cawg-root; do
+for s in type-o-claim-chain type-o-claim-key utopia-cawg-root; do
   retry gc secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -91,7 +89,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
-  --set-secrets "/secrets/c2pa-chain/chain.pem=type-o-c2pa-cert-chain:latest,/secrets/c2pa-key/key.pem=type-o-c2pa-private-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest" \
+  --set-secrets "/secrets/c2pa-chain/chain.pem=type-o-claim-chain:latest,/secrets/c2pa-key/key.pem=type-o-claim-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest" \
   --labels "app=utopia-world,service=type-o,commit=${TYPEO}"
 
 echo "== Domain mapping"
