@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Deploys one of the Phase 4 services built on @cognitive-proof/didcomm-kit to Cloud Run.
+# Deploys one of the Phase 4 services built on @cognitive-proof/didcomm-kit, or the delegation service, to Cloud Run.
 #
-#   deploy/phase4/deploy.sh citizens|id|hospital|store
+#   deploy/phase4/deploy.sh citizens|id|hospital|store|delegate
 #
 #   citizens  utopia-citizenship   https://citizens.utopia-world.dev
 #   id        utopia-id            https://id.utopia-world.dev
 #   hospital  utopia-hospital      https://hospital.utopia-world.dev   (after id: they share a client secret)
 #   (the film registry is deployed by deploy/film-registry/deploy.sh; it shares utopia-id-client-film-registry with id)
 #   store     utopia-health-store  https://store.utopia-world.dev
+#   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret)
 #
 # Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages, with the
 # token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
@@ -15,13 +16,14 @@
 # generated straight into Secret Manager. Scales to zero, one instance at most.
 #
 # Never replace once in use: utopia-id-subject-secret (every citizen would become a new user at every app), the
-# *-wallet-key secrets (the DIDComm keys in the database become unreadable) and the *-issuer-key secrets.
+# *-wallet-key secrets (the DIDComm keys in the database become unreadable) and the *-issuer-key secrets. Nor
+# delegate-signing-key: every file an agent has signed would stop verifying, because validators read only the current key.
 #
 # After citizens and hospital answer at their own domain, deploy/phase4/certify.sh gets their Utopia CA certificate;
 # run this again to publish it. The verifier refuses their credentials until then.
 set -euo pipefail
 
-NAME=${1:?usage: deploy.sh citizens|id|hospital|store}
+NAME=${1:?usage: deploy.sh citizens|id|hospital|store|delegate}
 PROJECT=utopia-world-identity
 REGION=us-central1
 REPO=utopia
@@ -43,6 +45,11 @@ new_secret() { # name: 32 random bytes, unless it exists
 new_issuer_key() { # name: a P-256 key, PKCS#8 PEM, unless it exists
   gc secrets describe "$1" >/dev/null 2>&1 ||
     node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ec",{namedCurve:"P-256"}).privateKey.export({type:"pkcs8",format:"pem"}))' |
+      gc secrets create "$1" --replication-policy automatic --data-file=-
+}
+new_ed25519_key() { # name: PKCS#8 PEM, unless it exists. Node, not openssl: macOS's LibreSSL can't make these
+  gc secrets describe "$1" >/dev/null 2>&1 ||
+    node -e 'process.stdout.write(require("crypto").generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"pem"}))' |
       gc secrets create "$1" --replication-policy automatic --data-file=-
 }
 secret() { new_secret "$2"; SECRETS+=("$1=$2"); }
@@ -72,6 +79,7 @@ case "$NAME" in
     secret WALLET_KEY utopia-id-wallet-key
     secret CLIENT_SECRET_UTOPIA_HOSPITAL utopia-id-client-hospital
     secret CLIENT_SECRET_UTOPIA_FILM_REGISTRY utopia-id-client-film-registry
+    secret CLIENT_SECRET_UTOPIA_DELEGATE utopia-id-client-delegate
     gc secrets describe utopia-id-signing-keys >/dev/null 2>&1 || {
       (umask 077; cd "$GH/$SRC" && node --import tsx scripts/keys.ts new "$TMP/keys.json" >/dev/null)
       gc secrets create utopia-id-signing-keys --replication-policy automatic --data-file="$TMP/keys.json"
@@ -91,6 +99,16 @@ case "$NAME" in
     SRC=utopia-health-store DB=store
     secret WALLET_KEY store-wallet-key
     echo "$VERIFIER" >> "$ENVFILE" ;;
+  delegate)
+    SRC=utopia-delegate DB=delegate
+    secret UTOPIA_ID_CLIENT_SECRET utopia-id-client-delegate
+    new_ed25519_key delegate-signing-key
+    SECRETS+=("/secrets/signing-key/service.pem=delegate-signing-key")
+    # DigiCert's stamps aren't on C2PA's list of authorities, but no validator checks that for identities yet
+    { echo 'SIGNING_KEY_FILE: "/secrets/signing-key/service.pem"'
+      echo 'UTOPIA_ID_URL: "https://id.utopia-world.dev"'
+      echo 'UTOPIA_ID_CLIENT_ID: "utopia-delegate"'
+      echo 'TIME_STAMP_URL: "http://timestamp.digicert.com"'; } >> "$ENVFILE" ;;
   *) echo "unknown service $NAME" >&2; exit 1 ;;
 esac
 SERVICE=utopia-${NAME}

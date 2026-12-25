@@ -52,7 +52,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 |---|---|---|---|
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | live since 24 Dec 2026 |
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
-| `delegate` | Utopia Delegation Service: lets an agent sign for a person (phase 6) | `utopia-delegate` | runs locally, not deployed |
+| `delegate` | Utopia Delegation Service: lets an agent sign for a person (phase 6) | `utopia-delegate` | ready to deploy: `deploy/phase4/deploy.sh id`, then `delegate` |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
 | `music-registry` | Utopia Music Registry (TRQP) | none yet | planned |
 
@@ -315,8 +315,8 @@ and the card itself doesn't sign the permission.
 
 1. **Aggregator.** Built, not deployed. Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs
    accepts no other key type for them. It signs Alice in with Utopia ID, links each temporary DID to her, and keeps that
-   link until 30 days after the permission ends: without it, it can't issue credentials for the agent. Before it goes
-   live, register it as a client of Utopia ID. Social login can come later.
+   link until 30 days after the permission ends: without it, it can't issue credentials for the agent. It is
+   registered in Utopia ID's `config/clients.json`, which has to be deployed first. Social login can come later.
 2. **Delegation page.** Built. Part of the aggregator's site. It shows the agent, the role and the end date, says what will
    be public in the file, signs the ZCAP, and lists and revokes permissions. It allows no framing and no third-party
    scripts. Open Wallet Tauri only presents the card to Utopia ID, so it doesn't need to change.
@@ -324,9 +324,9 @@ and the card itself doesn't sign the permission.
    Still to do: it submits the work to the Newspaper, which has to accept ICA identities as well as X.509 ones.
 4. **Revocation.** Built. A Bitstring Status List for ZCAPs, which the aggregator hosts, and updates when Alice revokes a
    permission after presenting her card.
-5. **Verifier page.** Checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
-   delegations, so without this nobody sees that an agent signed. The code to check one is in `utopia-delegate`. It reads the
-   aggregator list and passes the trusted DIDs to c2pa-rs (`trusted_ica_issuers`). That setting is only a list of DIDs,
+5. **Verifier page.** Built: it checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
+   delegations, so without this nobody sees that an agent signed. The code to check one is in `utopia-delegate`. For now the
+   aggregator's DID is written in the page. Still to do: it reads the aggregator list and passes the trusted DIDs to c2pa-rs (`trusted_ica_issuers`). That setting is only a list of DIDs,
    so the page checks the key and the dates itself.
 6. **Aggregator trust list.** Names the aggregator as a trusted issuer: see [below](#the-aggregator-trust-list).
 7. **Time stamps.** The identity signature needs a trusted time stamp, so that a file stays valid after the permission
