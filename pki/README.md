@@ -108,6 +108,21 @@ DID document and in each record; it is in the secret `film-registry-issuer-certs
 
 To replace it before it expires, run `deploy/certify.sh film-registry` again, then redeploy the registry.
 
+## Issued: the Utopia Newspaper's publisher certificate
+
+The key that signs the Newspaper's `cawg.publisher` identity and its consent credentials (`newspaper-agent-key` in Secret
+Manager), certified by the Utopia CA after did-web proofing with `deploy/certify.sh newspaper`. The key is `#publisher` in
+the Newspaper's DID document; the chain is in the secret `newspaper-publisher-certs`.
+
+| | |
+|---|---|
+| Serial | `51d6d8d7548ca23f322c5ada84acca0e` |
+| SAN | URI `https://newspaper.utopia-world.dev/` |
+| Key usage | EKU `documentSigning` (1.3.6.1.5.5.7.3.36) |
+| Valid | 2026-12-25 to 2027-12-25 |
+
+To replace it before it expires, run `deploy/certify.sh newspaper` again, then redeploy the Newspaper.
+
 ## Issued: C2PA claim-signing certificates
 
 Under the Utopia C2PA root, for Utopia's own services. Each lasts a year; `trust-list/tools/c2pa_ca.py issue` renews one
