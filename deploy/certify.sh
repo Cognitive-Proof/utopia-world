@@ -2,14 +2,14 @@
 # Gets the Utopia CA certificate for a service's Ed25519 key, and keeps the chain in Secret Manager: the key a registry
 # signs its records with, or the Newspaper's publisher key.
 #
-#   deploy/certify.sh consent|film-registry|newspaper
+#   deploy/certify.sh consent|film-registry|no-ai|newspaper
 #
 # The service must already answer at https://<name>.utopia-world.dev: the CA reads its DID document there and checks
 # that the key is listed. Then run its deploy.sh again.
 set -euo pipefail
-NAME=${1:?usage: certify.sh consent|film-registry|newspaper}
+NAME=${1:?usage: certify.sh consent|film-registry|no-ai|newspaper}
 case "$NAME" in
-  consent|film-registry) KEY_SECRET=$NAME-issuer-key CERTS_SECRET=$NAME-issuer-certs ;;
+  consent|film-registry|no-ai) KEY_SECRET=$NAME-issuer-key CERTS_SECRET=$NAME-issuer-certs ;;
   newspaper) KEY_SECRET=newspaper-agent-key CERTS_SECRET=newspaper-publisher-certs ;;
   *) echo "no service $NAME" >&2; exit 1 ;;
 esac
