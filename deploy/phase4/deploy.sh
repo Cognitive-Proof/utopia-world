@@ -6,7 +6,8 @@
 #   citizens  utopia-citizenship   https://citizens.utopia-world.dev
 #   id        utopia-id            https://id.utopia-world.dev
 #   hospital  utopia-hospital      https://hospital.utopia-world.dev   (after id: they share a client secret)
-#   (the film registry is deployed by deploy/film-registry/deploy.sh; it shares utopia-id-client-film-registry with id)
+#   (the film registry is deployed by deploy/film-registry/deploy.sh; it shares utopia-id-client-film-registry with id;
+#    the No-AI Registry by deploy/no-ai/deploy.sh, which shares utopia-id-client-no-ai)
 #   store     utopia-health-store  https://store.utopia-world.dev
 #   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret)
 #
@@ -80,6 +81,7 @@ case "$NAME" in
     secret CLIENT_SECRET_UTOPIA_HOSPITAL utopia-id-client-hospital
     secret CLIENT_SECRET_UTOPIA_FILM_REGISTRY utopia-id-client-film-registry
     secret CLIENT_SECRET_UTOPIA_DELEGATE utopia-id-client-delegate
+    secret CLIENT_SECRET_UTOPIA_NO_AI utopia-id-client-no-ai
     gc secrets describe utopia-id-signing-keys >/dev/null 2>&1 || {
       (umask 077; cd "$GH/$SRC" && node --import tsx scripts/keys.ts new "$TMP/keys.json" >/dev/null)
       gc secrets create utopia-id-signing-keys --replication-policy automatic --data-file="$TMP/keys.json"

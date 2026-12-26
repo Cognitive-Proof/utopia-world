@@ -123,6 +123,20 @@ the Newspaper's DID document; the chain is in the secret `newspaper-publisher-ce
 
 To replace it before it expires, run `deploy/certify.sh newspaper` again, then redeploy the Newspaper.
 
+## Issued: the No-AI Registry's document-signing certificate
+
+The No-AI Registry's Ed25519 credential-signing key (`pki/private/no-ai/issuer.key`, not in git), certified by the Utopia CA
+after did-web proofing with `deploy/certify.sh no-ai`. The registry serves the chain as `x5c` in its DID document and in
+each credential; it is in the secret `no-ai-issuer-certs`.
+
+| | |
+|---|---|
+| Serial | `4fdaca9d59b56d6ebecef8113acd5cf0` |
+| SAN | URI `https://no-ai.utopia-world.dev/` |
+| Valid | 2026-12-26 to 2027-12-26 |
+
+To replace it before it expires, run `deploy/certify.sh no-ai` again, then redeploy the registry.
+
 ## Issued: C2PA claim-signing certificates
 
 Under the Utopia C2PA root, for Utopia's own services. Each lasts a year; `trust-list/tools/c2pa_ca.py issue` renews one
@@ -135,3 +149,4 @@ with the same key, and the service's deploy script uploads it. The keys are in `
 | Utopia Newspaper | [`c2pa/newspaper.chain.pem`](c2pa/newspaper.chain.pem) | `265AB8A3D1A1AAE52D89DED1BED94BDB674313D7` | 2026-12-24 to 2027-12-24 |
 | Utopia Consent Registry | [`c2pa/consent.chain.pem`](c2pa/consent.chain.pem) | `186F7D21869514853828F013270716685E70E79A` | 2026-12-24 to 2027-12-24 |
 | Utopia Film Registry | [`c2pa/film-registry.chain.pem`](c2pa/film-registry.chain.pem) (Ed25519) | `1A2378D3A708558E3537127132F577402F72984F` | 2026-12-24 to 2027-12-24 |
+| Utopia No-AI Registry | [`c2pa/no-ai.chain.pem`](c2pa/no-ai.chain.pem) (Ed25519) | `2C93837CD936409A2084B7E437CC74117B69EC23` | 2026-12-26 to 2027-12-26 |

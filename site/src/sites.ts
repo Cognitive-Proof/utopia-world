@@ -204,6 +204,16 @@ export const phases: Phase[] = [
         status: "live",
         repo: "Cognitive-Proof/utopia-consent",
       },
+      {
+        name: "Utopia No-AI Registry",
+        host: "no-ai.utopia-world.dev",
+        role: "Credential issuer",
+        description:
+          "Declare that an image was made without generative AI. The registry checks what the file says about itself, backs you with a credential inside the image, and can revoke it later.",
+        status: "live",
+        repo: "Cognitive-Proof/utopia-no-ai",
+        health: "/health",
+      },
     ],
   },
   {

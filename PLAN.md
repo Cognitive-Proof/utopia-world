@@ -45,6 +45,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 | `pixelpusher` | PixelPusher, an image editor that signs | `utopia-pixelpusher` | 5 |
 | `newspaper` | Utopia Newspaper | `utopia-newspaper` | 5 |
 | `consent` | Utopia Consent: more complicated consent relationships in one photo | `utopia-consent` | 5 |
+| `no-ai` | Utopia No-AI Registry: backs a person's declaration that an image was made without AI | `utopia-no-ai` | 5 |
 
 ### Not live: no DNS record
 
@@ -104,7 +105,7 @@ The cost: whoever has that computer or its backup can sign a list, and there is 
 The list names one root, not each service, so adding a service doesn't change the list.
 
 - **Root:** a new "Utopia C2PA Root CA G1", separate from the CAWG identity root, so a certificate anyone can get by email never chains to a root trusted for claim signing. Its key stays local, like the list signer's.
-- **Leaves:** one key and certificate per service that signs manifests: Type-O, PixelPusher, the Newspaper, Consent and the Film Registry. Each has the C2PA claim-signing EKU (`1.3.6.1.4.1.62558.2.1`). A script issues them; only Utopia's own services get one.
+- **Leaves:** one key and certificate per service that signs manifests: Type-O, PixelPusher, the Newspaper, Consent, the Film Registry and the No-AI Registry. Each has the C2PA claim-signing EKU (`1.3.6.1.4.1.62558.2.1`). A script issues them; only Utopia's own services get one.
 - **Not included:** services that only sign credentials, such as the hospital, the DMV and AUTRA.
 - **Revocation:** none for a single service yet. C2PA uses OCSP, not CRLs, and Utopia runs no OCSP responder. Until it does, the only remedy is to distrust the root.
 - **Expiry:** a signature without a trusted time stamp stops validating when its certificate expires. Use a time-stamping authority from C2PA's own list rather than run one.
@@ -140,7 +141,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Done: the monitor is on.
    - Done: all five services that sign manifests are live with their own C2PA certificates.
    - Done: the Newspaper's publisher has a Utopia CA certificate, and the Newspaper uses the Utopia CAWG root, so its new photos can be Trusted once a contributor signs with a Utopia CA wallet. Not yet tried on the live site.
-   - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent and the Film Registry don't time-stamp at all, so their signatures stop being trusted when their certificates end (24 December 2027).
+   - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent, the Film Registry and the No-AI Registry don't time-stamp at all, so their signatures stop being trusted when their certificates end (from 24 December 2027).
    - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).
 7. **Prove it works.** A scenario script in `scenarios/01-enroll-and-sign/`:
@@ -272,6 +273,13 @@ came from.
 - **Utopia Film Registry** (`film-registry`) gives a film a permanent URL for the `cawg.registry` assertion in its
   encodes. Sign-in is with Utopia ID. Live since
   24 Dec 2026. Left: registering a film and signing a video with a real wallet on the live site.
+- **Utopia No-AI Registry** (`no-ai`) is for images without provenance. Someone signs in with Utopia ID and declares that
+  no generative AI was used to make or edit an image. The registry checks what the file says about itself (Content
+  Credentials, metadata, whether this image was revoked before), then backs them with a credential: a VC-JWT that names
+  the person, the image's hash and the checks. It goes into the image in a `dev.utopia-world.no-ai` assertion, with a
+  `cawg.registry` link to its public record, and the person's wallet signs over both. Staff can revoke it at `/admin`,
+  through a Bitstring Status List. The registry doesn't analyse the picture, and the credential says so. Live since
+  25 Dec 2026. Left: trying it with a real wallet on the live site, and the Utopia Verifier showing the declaration and whether it was revoked.
 - **Utopia Verifier** (`verify`, repo `utopia-verifier`) shows all of it for a text or a media file: who signed it,
   whether it changed, its consents, whether they were withdrawn, and what the trust registries say. Decided 24 Dec 2026:
   the page takes over `verify.utopia-world.dev`. Utopia ID, the hospital and the store already call that host for
