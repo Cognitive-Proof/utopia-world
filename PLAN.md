@@ -449,6 +449,42 @@ Accept a valid submission for review. Reject a missing signature, a changed uplo
 by a different agent using Alice's grant. Then have Alice revoke the grant. The same agent can still authenticate,
 but the Newspaper refuses a fresh submission. The earlier time-stamped file still verifies.
 
+## Phase 6c: Agentic communication
+
+Planned for after Phase 6b. Alice lets LibreChat sign a photograph for her. Later, a reader of the Newspaper
+wants to reproduce it. The reader can ask Alice through the Delegation Service without learning her email address
+or wallet DID. If Alice signed under a pseudonym, the service keeps her name private too.
+
+### Start with the agent
+
+1. Alice opts in to questions from LibreChat for one wallet grant. The service keeps the link between the grant
+   and her existing DIDComm connection private. Browser-only grants have no such connection.
+2. LibreChat authenticates to the service and proves it controls the agent key named in the grant. It asks whether
+   it may submit the edited photograph to the Newspaper. The service checks the grant and sends the question to
+   Alice's wallet over DIDComm, queuing it if she's offline.
+3. Alice can reply, decline or block further questions. The service returns her answer under a request ID.
+   A reply leaves the editing grant unchanged. If submission needs another permission, request it separately.
+
+### Let a reader ask about a file
+
+- **Discovery.** Propose a custom `DelegationContactService` entry in the aggregator's DID document at
+  `https://delegate.utopia-world.dev/.well-known/did.json`, pointing to `https://delegate.utopia-world.dev/contact`.
+  Publish one endpoint for the service. Keep individual wallet addresses out of the DID document and the file.
+- **Separate opt-in.** Alice chooses whether to receive third-party requests and which kinds to allow. A reader
+  can ask to reproduce the image, request a higher-resolution copy or a commercial licence, report a problem,
+  confirm an intended use or seek consent for AI training. Possession of the file or ZCAP gives no contact rights.
+- **Routing.** The Verifier identifies the trusted aggregator from the verified ICA credential. Send the grant
+  and invocation references and the file's signed hash. The service checks that they belong together, applies
+  Alice's preferences, filters abuse and rate-limits senders before forwarding a request. Relay replies through
+  the service without passing on wallet identifiers or DIDComm headers.
+
+### What to test
+
+Complete a round trip with a pseudonymous grant and an offline wallet. Check that a different file, a blocked
+sender or a missing opt-in results in no delivery and reveals no wallet or availability information. Recheck
+permission before delivering queued questions. Stop on opt-out, revocation or grant expiry. Contact about older
+files would need a separate, longer-lived opt-in. Silence never grants permission.
+
 ## What every service repo must provide
 
 | | |
