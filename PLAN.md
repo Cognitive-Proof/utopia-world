@@ -344,7 +344,7 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
 
 ### Delegating from the wallet
 
-Built 27 Dec 2026, not deployed: the
+Live in Utopia ID and the aggregator since 27 Dec 2026; the wallet and the Verifier page are built, not released: the
 [ZCAP form of `delegate`](https://github.com/Cognitive-Proof/did-com-o-tron/blob/main/docs/protocols/cawg-zcap-delegation-1.0.md)
 in CAWG Sign-off 1.0, draft revision 3. Alice gives, sees and revokes permissions in her wallet. The aggregator still issues
 the credential for each file and checks revocation. The web page stays, for wallets that can't do this and for a lost
@@ -363,12 +363,11 @@ wallet.
 - **Cards only.** The aggregator takes Citizen Cards. The wallet can also answer with a CAWG certificate, for services that
   take one.
 
-Revision 3 also changes what a permission says. Those given before it is deployed stop working, and the Verifier's new
+Revision 3 also changes what a permission says. Those given before 27 Dec 2026 stopped working, and the Verifier's new
 version doesn't accept files signed under them.
 
-To deploy, in this order: **Utopia ID** (it tells the aggregator, and no other service, which key presented the card: scope
-`card_key`), the **aggregator** (`deploy/phase4/deploy.sh delegate` makes the key for the status list), the **Verifier page**,
-and the wallet. Then try it on the live site with a real wallet.
+Checked on the live site: a wallet connects, verifies who asks, and declines. Left: deploying the **Verifier page**, releasing
+the **wallet**, and a full permission with a real Citizen Card.
 
 ### The aggregator trust list
 
