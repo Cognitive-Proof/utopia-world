@@ -1,33 +1,61 @@
 import "./style.css";
-import { anchors, phases, type Site, type Status } from "./sites";
+import { anchors, sections, type Section, type Site, type Status } from "./sites";
 
-const LABEL: Record<Status, string> = { live: "Live", building: "Building", planned: "Planned" };
+const LABEL: Record<Status, string> = { live: "Live", building: "Building", planned: "Coming" };
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function siteCard(site: Site) {
-  const link =
-    site.status === "planned"
+  const host = !site.host
+    ? `<span class="host">No address yet</span>`
+    : site.status === "planned"
       ? `<span class="host">${esc(site.host)}</span>`
       : `<a class="host" href="https://${esc(site.host)}">${esc(site.host)}</a>`;
+  const health = site.host && site.health ? `data-health="https://${esc(site.host)}${esc(site.health)}"` : "";
+  const formats = (site.formats ?? [])
+    .map((f) => `<span class="format ${f.toLowerCase().replace(".", "")}">${esc(f)}</span>`)
+    .join("");
   const repo = site.repo
-    ? `<a class="repo" href="https://github.com/${esc(site.repo)}">${esc(site.repo.split("/")[1])}</a>`
+    ? `<span>Source: <a href="https://github.com/${esc(site.repo)}">${esc(site.repo.split("/")[1])}</a></span>`
     : "";
   return `
     <article class="site ${site.status}">
       <header>
         <span class="role">${esc(site.role)}</span>
-        <span class="status ${site.status}" ${site.health ? `data-health="https://${esc(site.host)}${esc(site.health)}"` : ""}>${LABEL[site.status]}</span>
+        <span class="status ${site.status}" ${health}>${LABEL[site.status]}</span>
       </header>
-      <h3>${esc(site.name)}</h3>
-      ${link}
+      ${site.gives ? `<p class="gives">${esc(site.gives)}</p>` : ""}
+      <h4>${esc(site.name)}</h4>
+      ${host}
       <p>${esc(site.description)}</p>
-      ${repo ? `<footer>Source: ${repo}</footer>` : ""}
+      ${site.useAt ? `<p class="use-at"><strong>Use it at</strong> ${esc(site.useAt)}</p>` : ""}
+      ${formats || repo ? `<footer><span class="formats">${formats}</span>${repo}</footer>` : ""}
     </article>`;
 }
 
-const counts = phases.flatMap((p) => p.sites).reduce<Record<Status, number>>(
+function sectionBlock(s: Section) {
+  const path = s.path
+    ? `<ol class="path">${s.path.map((p) => `<li><strong>${esc(p.step)}</strong><span>${esc(p.note)}</span></li>`).join("")}</ol>`
+    : "";
+  return `
+    <section class="sites" id="${esc(s.id)}">
+      <h2>${esc(s.title)}</h2>
+      <p class="goal">${esc(s.goal)}</p>
+      ${path}
+      ${s.groups
+        .map(
+          (g) => `
+        <div class="group">
+          ${g.title ? `<h3>${esc(g.title)}</h3>` : ""}
+          <div class="grid">${g.sites.map(siteCard).join("")}</div>
+        </div>`,
+        )
+        .join("")}
+    </section>`;
+}
+
+const counts = sections.flatMap((s) => s.groups.flatMap((g) => g.sites)).reduce<Record<Status, number>>(
   (n, s) => ((n[s.status] += 1), n),
   { live: 0, building: 0, planned: 0 },
 );
@@ -46,14 +74,24 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
         them, so every flow can be tried end to end.
       </p>
       <dl class="stats">
-        <div><dt>${counts.live}</dt><dd>live</dd></div>
-        <div><dt>${counts.building}</dt><dd>building</dd></div>
-        <div><dt>${counts.planned}</dt><dd>planned</dd></div>
+        ${(Object.keys(LABEL) as Status[])
+          .filter((k) => counts[k])
+          .map((k) => `<div><dt>${counts[k]}</dt><dd>${LABEL[k].toLowerCase()}</dd></div>`)
+          .join("")}
       </dl>
     </div>
   </header>
 
+  <nav class="menu" aria-label="Sections">
+    <div class="wrap">
+      ${sections.map((s) => `<a href="#${esc(s.id)}">${esc(s.nav)}</a>`).join("")}
+      <a href="#anchors">Trust anchors</a>
+    </div>
+  </nav>
+
   <main class="wrap">
+    ${sectionBlock(sections[0])}
+
     <section class="how">
       <h2>How trust works in Utopia</h2>
       <ol class="flow">
@@ -65,23 +103,9 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
       </ol>
     </section>
 
-    <section class="sites">
-      <h2>Sites</h2>
-      ${phases
-        .map(
-          (p) => `
-        <div class="phase">
-          <div class="phase-head">
-            <h3>${esc(p.title)}</h3>
-            <p>${esc(p.goal)}</p>
-          </div>
-          <div class="grid">${p.sites.map(siteCard).join("")}</div>
-        </div>`,
-        )
-        .join("")}
-    </section>
+    ${sections.slice(1).map(sectionBlock).join("")}
 
-    <section class="anchors">
+    <section class="anchors" id="anchors">
       <h2>Trust anchors</h2>
       <p class="muted">Load these into a validator or wallet to trust Utopia. Each has one purpose. Check the fingerprint before you do.</p>
       ${anchors

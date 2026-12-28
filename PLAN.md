@@ -56,6 +56,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 | `mediator` | Utopia Mediator, for wallets that can't be reached directly | `didcomm-mediator` | not deployed here |
 | `issuer` | Utopia Credential Issuer | `credential-signing-service` (local, no remote) | not deployed here |
 | `music-registry` | Utopia Music Registry (TRQP) | none yet | planned |
+| not chosen | Utopia Movie Rental: checks a renter's age with the Ministry's driving licence (mDoc) | none yet | planned |
 
 ### Moving in to a live host
 
