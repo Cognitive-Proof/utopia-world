@@ -286,8 +286,8 @@ came from.
   credential checks (`POST /verify`, with `GET /credential-types` and `GET /health`, from
   `credential-verifying-service`), so those paths must keep answering when the page moves in. An API for checking texts
   and media, for other services to use, may come later. Live since 27 Dec 2026: `deploy/verify` puts a small server in
-  front that has the page and passes every other path to the credential checks as before. Left: the lookup service counts all
-  the page's visitors as one client, and allows a client 100 requests in 15 minutes.
+  front that has the page and passes every other path to the credential checks as before. The page asks
+  the lookup service straight from the browser, so each visitor has their own limit there (100 requests in 15 minutes).
 
 ## Phase 6: an agent signs for a person
 
