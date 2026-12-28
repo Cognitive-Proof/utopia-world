@@ -45,7 +45,6 @@ const PAGE_HEADERS = {
 // ---- What the page asks of services that don't allow browsers' requests: only these hosts
 
 const FORWARDS = {
-  '/lookup/': 'https://lookup.utopia-world.dev/',
   '/trust-registry/performers/': 'https://performers-registry.utopia-world.dev/',
   '/trust-registry/guild/': 'https://registry.cognitive-proof.com/',
   '/status-lists/guild/': 'https://consent.cognitive-proof.com/',
