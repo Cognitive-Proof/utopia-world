@@ -61,7 +61,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 
 | Host | What | Repo | State |
 |---|---|---|---|
-| `verify` | The Utopia Verifier's page: paste a text or choose a file, see who signed it and whether its consents stand | `utopia-verifier` | runs locally; not deployed |
+| `verify` | The Utopia Verifier's page: paste a text or choose a file, see who signed it and whether its consents stand. The credential checks that other services call answer at the same address | `utopia-verifier`, `credential-verifying-service` | live |
 
 ### Used by the services, not hosted
 
@@ -285,15 +285,17 @@ came from.
   the page takes over `verify.utopia-world.dev`. Utopia ID, the hospital and the store already call that host for
   credential checks (`POST /verify`, with `GET /credential-types` and `GET /health`, from
   `credential-verifying-service`), so those paths must keep answering when the page moves in. An API for checking texts
-  and media, for other services to use, may come later. Left: the first deploy.
+  and media, for other services to use, may come later. Live since 27 Dec 2026: `deploy/verify` puts a small server in
+  front that has the page and passes every other path to the credential checks as before. Left: the lookup service counts all
+  the page's visitors as one client, and allows a client 100 requests in 15 minutes.
 
 ## Phase 6: an agent signs for a person
 
 Planned and started 25 Dec 2026. The aggregator and the delegation page are live at `delegate.utopia-world.dev`, checked
 26 Dec 2026; the example agent runs from the command line. All are in
 [`utopia-delegate`](https://github.com/Cognitive-Proof/utopia-delegate). Left: a full delegation on the live site with a
-real wallet, and the parts marked "still to do" below. The rest comes after what's left of phase 5: deploying the
-Verifier page, and signing with real wallets on the live sites.
+real wallet, and the parts marked "still to do" below. The rest comes after what's left of phase 5: signing with real
+wallets on the live sites.
 
 The goal: Alice lets an AI agent sign for her, for a few days and in one role. The file says so, and the Verifier shows
 "Alice, via Example Editing Agent (AI)". It tries out Route A of the delegated signing proposal
@@ -334,7 +336,7 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
    Still to do: it submits the work to the Newspaper, which has to accept ICA identities as well as X.509 ones.
 4. **Revocation.** Live. A Bitstring Status List for ZCAPs, which the aggregator hosts, and updates when Alice revokes a
    permission after presenting her card.
-5. **Verifier page.** Built, not deployed: it checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
+5. **Verifier page.** Live: it checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
    delegations, so without this nobody sees that an agent signed. The code to check one is in `utopia-delegate`. For now the
    aggregator's DID is written in the page. Still to do: it reads the aggregator list and passes the trusted DIDs to c2pa-rs (`trusted_ica_issuers`). That setting is only a list of DIDs,
    so the page checks the key and the dates itself.
@@ -344,7 +346,7 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
 
 ### Delegating from the wallet
 
-Live in Utopia ID and the aggregator since 27 Dec 2026; the wallet and the Verifier page are built, not released: the
+Live in Utopia ID, the aggregator and the Verifier page since 27 Dec 2026; the wallet is built, not released: the
 [ZCAP form of `delegate`](https://github.com/Cognitive-Proof/did-com-o-tron/blob/main/docs/protocols/cawg-zcap-delegation-1.0.md)
 in CAWG Sign-off 1.0, draft revision 3. Alice gives, sees and revokes permissions in her wallet. The aggregator still issues
 the credential for each file and checks revocation. The web page stays, for wallets that can't do this and for a lost
@@ -366,8 +368,8 @@ wallet.
 Revision 3 also changes what a permission says. Those given before 27 Dec 2026 stopped working, and the Verifier's new
 version doesn't accept files signed under them.
 
-Checked on the live site: a wallet connects, verifies who asks, and declines. Left: deploying the **Verifier page**, releasing
-the **wallet**, and a full permission with a real Citizen Card.
+Checked on the live site: a wallet connects, verifies who asks, and declines. Draft revision 3 is
+also live in the certificate authority and Utopia Consent. Left: releasing the **wallet**, and a full permission with a real Citizen Card.
 
 ### The aggregator trust list
 
