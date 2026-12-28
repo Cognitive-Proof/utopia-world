@@ -344,23 +344,31 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
 
 ### Delegating from the wallet
 
-Specified 26 Dec 2026, not built: the ZCAP form of `delegate` in
-[CAWG Sign-off 1.0](https://github.com/Cognitive-Proof/did-com-o-tron/blob/main/docs/protocols/cawg-signoff-1.0.md#zcap-delegation).
-Alice gives, sees and revokes permissions in her wallet. The aggregator still issues the credential for each file and
-checks revocation. The web page stays, for wallets that can't do this and for a lost wallet.
+Built 27 Dec 2026, not deployed: the
+[ZCAP form of `delegate`](https://github.com/Cognitive-Proof/did-com-o-tron/blob/main/docs/protocols/cawg-zcap-delegation-1.0.md)
+in CAWG Sign-off 1.0, draft revision 3. Alice gives, sees and revokes permissions in her wallet. The aggregator still issues
+the credential for each file and checks revocation. The web page stays, for wallets that can't do this and for a lost
+wallet.
 
 - **Why.** Alice no longer depends on the aggregator's own page to show what she signs. Her card's key signs the grant too, so
   the aggregator has evidence that she approved.
-- **The key.** Still a temporary one for each permission, made and deleted by the wallet. It signs the grant as well, so nobody
-  can put their own name on a ZCAP copied from a file.
+- **Her name.** She chooses for each permission whether files say it. If they do, her card's key signs the permission. If
+  not, a key made for this permission does, and the wallet then deletes it. The credential's identity then has the type
+  `dev.utopia-world.pseudonym` and no name, and the Verifier shows "someone who isn't named". Either way, the aggregator
+  knows who she is, and files under one permission can be linked.
 - **Linking, once.** The card shows only a name, so Alice signs in through Utopia ID once with the same card. That links the
   card's key to the ID the aggregator already has for her. The agent can't use a permission until then.
+- **Revocation.** The status list is signed by a DID of its own, `did:web:delegate.utopia-world.dev:status`, which can do
+  nothing else. The Verifier requires that DID to be on the aggregator's host.
+- **Cards only.** The aggregator takes Citizen Cards. The wallet can also answer with a CAWG certificate, for services that
+  take one.
 
-To build, after the web page has worked on the live site with a real wallet:
+Revision 3 also changes what a permission says. Those given before it is deployed stop working, and the Verifier's new
+version doesn't accept files signed under them.
 
-1. **Utopia ID** tells the aggregator, and no other service, which key presented the card.
-2. **Aggregator:** DIDComm, the card check through `verify`, the links, and notices to the wallet.
-3. **Open Wallet Tauri:** the ZCAP form. It already does the form for people with a certificate.
+To deploy, in this order: **Utopia ID** (it tells the aggregator, and no other service, which key presented the card: scope
+`card_key`), the **aggregator** (`deploy/phase4/deploy.sh delegate` makes the key for the status list), the **Verifier page**,
+and the wallet. Then try it on the live site with a real wallet.
 
 ### The aggregator trust list
 

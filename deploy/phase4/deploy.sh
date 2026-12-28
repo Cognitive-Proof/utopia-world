@@ -9,7 +9,7 @@
 #   (the film registry is deployed by deploy/film-registry/deploy.sh; it shares utopia-id-client-film-registry with id;
 #    the No-AI Registry by deploy/no-ai/deploy.sh, which shares utopia-id-client-no-ai)
 #   store     utopia-health-store  https://store.utopia-world.dev
-#   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret)
+#   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret, and it asks for the scope card_key)
 #
 # Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages, with the
 # token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
@@ -106,8 +106,13 @@ case "$NAME" in
     secret UTOPIA_ID_CLIENT_SECRET utopia-id-client-delegate
     new_ed25519_key delegate-signing-key
     SECRETS+=("/secrets/signing-key/service.pem=delegate-signing-key")
+    # Signs only the list of what was revoked, as did:web:delegate.utopia-world.dev:status
+    new_ed25519_key delegate-status-key
+    SECRETS+=("/secrets/status-key/status.pem=delegate-status-key")
     # DigiCert's stamps aren't on C2PA's list of authorities, but no validator checks that for identities yet
-    { echo 'SIGNING_KEY_FILE: "/secrets/signing-key/service.pem"'
+    { echo "$VERIFIER"
+      echo 'SIGNING_KEY_FILE: "/secrets/signing-key/service.pem"'
+      echo 'STATUS_KEY_FILE: "/secrets/status-key/status.pem"'
       echo 'UTOPIA_ID_URL: "https://id.utopia-world.dev"'
       echo 'UTOPIA_ID_CLIENT_ID: "utopia-delegate"'
       echo 'TIME_STAMP_URL: "http://timestamp.digicert.com"'; } >> "$ENVFILE" ;;
