@@ -333,7 +333,8 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
    be public in the file, signs the ZCAP, and lists and revokes permissions. It allows no framing and no third-party
    scripts. Open Wallet Tauri only presents the card to Utopia ID, so it doesn't need to change.
 3. **Agent.** A small client with its own `did:key` that signs an invocation for each file: built, in `utopia-delegate`.
-   Still to do: it submits the work to the Newspaper, which has to accept ICA identities as well as X.509 ones.
+   Still to do: the Newspaper has to accept ICA identities as well as X.509 ones. The agent submits the work in
+   [Phase 6b](#phase-6b-web-bot-auth).
 4. **Revocation.** Live. A Bitstring Status List for ZCAPs, which the aggregator hosts, and updates when Alice revokes a
    permission after presenting her card.
 5. **Verifier page.** Live: it checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
@@ -422,6 +423,31 @@ time-stamped earlier still are.
   should be deprecated, so keep the ZCAP code separate from the ICA code.
 - **An earlier design exists.** `did-com-o-tron` already has delegation with X.509, where the agent signs as itself and
   the permission sits in a `cawg.delegation` assertion. This phase doesn't replace it.
+
+## Phase 6b: Web Bot Auth
+
+Planned. The Example Editing Agent sends a photograph it signed for Alice to the Utopia Newspaper. The Newspaper
+uses [Web Bot Auth](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/) to check who sent the
+request. It checks Alice's delegation separately to see what she let that agent sign. Publication still needs consent.
+
+### First submission
+
+1. **Example Editing Agent** (`utopia-delegate`). Give the command-line agent a separate HTTP signing key and
+   publish its public key in a Web Bot Auth key directory. Sign each submission, covering the method, destination,
+   agent identity and a digest of the upload. Include a short expiry and a fresh nonce. Record which draft revision
+   the two services implement.
+2. **Newspaper** (`utopia-newspaper`). For the first agent, configure the directory URL and expected HTTP public
+   key alongside the agent's Phase 6 `did:key`. Verify the request signature and upload digest, reject expired or
+   replayed requests, and check that the agent in the signed invocation matches that configured DID.
+3. **Editorial review.** Show the request authentication, Alice's delegation and the file's CAWG and C2PA checks
+   separately. Check the role, dates and revocation status for new submissions. Keep the HTTP signature out of the
+   file so it can still be verified after the request expires.
+
+### What to test
+
+Accept a valid submission for review. Reject a missing signature, a changed upload, a replay and a request signed
+by a different agent using Alice's grant. Then have Alice revoke the grant. The same agent can still authenticate,
+but the Newspaper refuses a fresh submission. The earlier time-stamped file still verifies.
 
 ## What every service repo must provide
 
