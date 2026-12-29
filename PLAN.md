@@ -327,7 +327,8 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
 
 1. **Aggregator.** Live. Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs
    accepts no other key type for them. It signs Alice in with Utopia ID, links each temporary DID to her, and keeps that
-   link until 30 days after the permission ends: without it, it can't issue credentials for the agent. It is
+   link until 30 days after the permission ends: without it, it can't issue credentials for the agent.
+   [Phase 6c](#phase-6c-agentic-communication) would keep a separate record for longer, if she opts in. It is
    registered in Utopia ID's `config/clients.json`. Social login can come later.
 2. **Delegation page.** Live. Part of the aggregator's site. It shows the agent, the role and the end date, says what will
    be public in the file, signs the ZCAP, and lists and revokes permissions. It allows no framing and no third-party
@@ -464,6 +465,7 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
    Alice's wallet over DIDComm, queuing it if she's offline.
 3. Alice can reply, decline or block further questions. The service returns her answer under a request ID.
    A reply leaves the editing grant unchanged. If submission needs another permission, request it separately.
+4. LibreChat's questions stop when the grant expires, or when Alice revokes it or opts out.
 
 ### Let a reader ask about a file
 
@@ -473,17 +475,41 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
 - **Separate opt-in.** Alice chooses whether to receive third-party requests and which kinds to allow. A reader
   can ask to reproduce the image, request a higher-resolution copy or a commercial licence, report a problem,
   confirm an intended use or seek consent for AI training. Possession of the file or ZCAP gives no contact rights.
-- **Routing.** The Verifier identifies the trusted aggregator from the verified ICA credential. Send the grant
-  and invocation references and the file's signed hash. The service checks that they belong together, applies
-  Alice's preferences, filters abuse and rate-limits senders before forwarding a request. Relay replies through
-  the service without passing on wallet identifiers or DIDComm headers.
+- **Its own end date.** Proposed: the opt-in covers the files signed under one grant and lasts a year, unless Alice
+  chooses another date. She can renew or end it at any time. An agent's grant may last only 7 days, and readers find the
+  photograph long after that, so grant expiry doesn't end reader contact. Nor does revoking the grant, which only stops
+  the agent signing: the wallet asks whether to end reader contact too.
+- **What the service keeps.** Today it deletes a grant and its wallet connection 30 days after the grant ends. For an
+  opt-in it keeps a separate record: the grant ID, the wallet connection, the kinds allowed, the end date and whom she
+  blocked. It deletes the record when the opt-in ends. Tell Alice that opting in means the service can link her to those
+  files for longer.
+- **Who is asking.** Proposed: the reader signs in through Utopia ID with a Citizen Card, as Alice does. The service gets
+  the name on the card and an ID for the reader that no other service gets. It uses the ID for blocking, rate limits and
+  returning the answer. Alice sees the name, marked as self-declared, and the reader is told so before sending.
+  Anyone can get a card, so a blocked reader could come back with a new one. Limit the requests for each file and each
+  wallet too.
+- **Routing.** The Verifier identifies the trusted aggregator from the verified ICA credential, and sends it that
+  credential with the question. The service checks its own signature on it, and that the invocation inside names the same
+  grant and the same hard binding hash (the `c2pa.hash.data` assertion's, not a hash of the whole file). So it needs no
+  list of signed files. It then applies Alice's preferences, filters abuse and applies the limits before forwarding a
+  request. Relay replies through the service without passing on wallet identifiers or DIDComm headers.
 
 ### What to test
 
-Complete a round trip with a pseudonymous grant and an offline wallet. Check that a different file, a blocked
-sender or a missing opt-in results in no delivery and reveals no wallet or availability information. Recheck
-permission before delivering queued questions. Stop on opt-out, revocation or grant expiry. Contact about older
-files would need a separate, longer-lived opt-in. Silence never grants permission.
+- **Round trip.** Use a pseudonymous grant and an offline wallet, for an agent and for a reader.
+- **No delivery.** A credential that was changed or that another issuer signed, a hash that doesn't match, a blocked
+  sender, a kind Alice didn't allow or a missing opt-in. Each gets the same receipt as a delivered question, and reveals no
+  wallet or availability information.
+- **After the grant.** A reader's question still arrives once the grant has expired or been revoked, and after the 30 days.
+  An agent's doesn't.
+- **Stopping.** Check permission again before delivering a queued question and before returning a reply. Opting out, the
+  opt-in's end date and blocking stop both. A question refused before an opt-in isn't delivered after it.
+- **Silence** never grants permission.
+
+### Still to decide
+
+- Whether a year is the right default, and whether there should be a longest term.
+- Whether readers without a Citizen Card can ask. Without a sign-in, blocking and limits for each sender don't work.
 
 ## What every service repo must provide
 
