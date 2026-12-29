@@ -328,13 +328,15 @@ and the card itself doesn't sign the permission. The [wallet route](#delegating-
 
 1. **Aggregator.** Live. Issues ICA credentials, signed with COSE and an Ed25519 key, because c2pa-rs
    accepts no other key type for them. It signs Alice in with Utopia ID, links each temporary DID to her, and keeps that
-   link until 30 days after the permission ends: without it, it can't issue credentials for the agent. It is
+   link until 30 days after the permission ends: without it, it can't issue credentials for the agent.
+   [Phase 6c](#phase-6c-agentic-communication) would keep a separate record for longer, if she opts in. It is
    registered in Utopia ID's `config/clients.json`. Social login can come later.
 2. **Delegation page.** Live. Part of the aggregator's site. It shows the agent, the role and the end date, says what will
    be public in the file, signs the ZCAP, and lists and revokes permissions. It allows no framing and no third-party
    scripts. Open Wallet Tauri only presents the card to Utopia ID, so it doesn't need to change.
 3. **Agent.** A small client with its own `did:key` that signs an invocation for each file: built, in `utopia-delegate`.
-   Still to do: it submits the work to the Newspaper, which has to accept ICA identities as well as X.509 ones.
+   Still to do: the Newspaper has to accept ICA identities as well as X.509 ones. The agent submits the work in
+   [Phase 6b](#phase-6b-web-bot-auth).
 4. **Revocation.** Live. A Bitstring Status List for ZCAPs, which the aggregator hosts, and updates when Alice revokes a
    permission after presenting her card.
 5. **Verifier page.** Live: it checks the delegation as well as the ICA credential, and shows both parties. c2pa-rs ignores
@@ -423,6 +425,159 @@ time-stamped earlier still are.
   should be deprecated, so keep the ZCAP code separate from the ICA code.
 - **An earlier design exists.** `did-com-o-tron` already has delegation with X.509, where the agent signs as itself and
   the permission sits in a `cawg.delegation` assertion. This phase doesn't replace it.
+
+## Phase 6b: Web Bot Auth
+
+Planned. The Example Editing Agent sends a photograph it signed for Alice to the Utopia Newspaper. The Newspaper
+uses [Web Bot Auth](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/) to check who sent the
+request. It checks Alice's delegation separately to see what she let that agent sign. Publication still needs consent.
+
+### First submission
+
+1. **Example Editing Agent** (`utopia-delegate`). Give the command-line agent a separate HTTP signing key and
+   publish its public key in a Web Bot Auth key directory. Sign each submission, covering the method, destination,
+   agent identity and a digest of the upload. Include a short expiry and a fresh nonce. Record which draft revision
+   the two services implement.
+2. **Newspaper** (`utopia-newspaper`). For the first agent, configure the directory URL and expected HTTP public
+   key alongside the agent's Phase 6 `did:key`. Verify the request signature and upload digest, reject expired or
+   replayed requests, and check that the agent in the signed invocation matches that configured DID.
+3. **Editorial review.** Show the request authentication, Alice's delegation and the file's CAWG and C2PA checks
+   separately. Check the role, dates and revocation status for new submissions. Keep the HTTP signature out of the
+   file so it can still be verified after the request expires.
+
+### What to test
+
+Accept a valid submission for review. Reject a missing signature, a changed upload, a replay and a request signed
+by a different agent using Alice's grant. Then have Alice revoke the grant. The same agent can still authenticate,
+but the Newspaper refuses a fresh submission. The earlier time-stamped file still verifies.
+
+## Phase 6c: Agentic communication
+
+Planned for after Phase 6b. Alice lets LibreChat sign a photograph for her. Later, a reader of the Newspaper
+wants to reproduce it. The reader can ask Alice through the Delegation Service without learning her email address
+or wallet DID. If Alice signed under a pseudonym, the service keeps her name private too.
+
+### Start with the agent
+
+1. Alice opts in to questions from LibreChat for one wallet grant. The service keeps the link between the grant
+   and her existing DIDComm connection private. Browser-only grants have no such connection.
+2. LibreChat authenticates to the service and proves it controls the agent key named in the grant. It asks whether
+   it may submit the edited photograph to the Newspaper. The service checks the grant and sends the question to
+   Alice's wallet over DIDComm, queuing it if she's offline.
+3. Alice can reply, decline or block further questions. The service returns her answer under a request ID.
+   A reply leaves the editing grant unchanged. If submission needs another permission, request it separately.
+4. LibreChat's questions stop when the grant expires, or when Alice revokes it or opts out.
+
+### Approve what the agent wants to do
+
+Decided 29 Dec 2026, as the main example for an agent's contact with its person. Alice asks her agent, in LibreChat, to
+reserve an R-rated film, which she will pick up at the rental store. The store requires people to be 18 or over. A "yes"
+from her wallet would show that she agreed but not how old she is, so the store asks for both: her approval, and the date
+of birth on her Citizen Card. The formats are those of `docs/phase-4-contracts.md`, not new ones.
+
+1. The agent goes to the store over HTTPS and identifies itself with [Web Bot Auth](#phase-6b-web-bot-auth).
+2. The store starts a Present Proof 2.0 exchange that asks for `/credentialSubject/birth_date`. It gives the agent the
+   out-of-band invitation, and terms that it signs: its DID, the agent, the film, the store's address, the last day to
+   pick it up, the age, the invitation's hash and an end 10 minutes later.
+3. The agent puts both in a DIDComm v2 message encrypted to Alice's wallet, and sends it to the Delegation Service as an
+   approval request, which is a message type of its own. The service checks the agent's opt-in and delivers it.
+4. The wallet checks the store's signature, the end time, the invitation and that the agent is one of Alice's. Only then
+   does it connect to the store. It shows her the store, the film, the pickup, the agent and the date it would show.
+5. If she agrees, the wallet presents the card **to the store, not through the agent or the service**, with the date of
+   birth and nothing else that is optional.
+6. The store sends the presentation to the verifier, which checks the holder, the issuer, the dates and whether the card
+   was revoked. The store checks the age. The agent can then reserve that film, once, before the request ends, and gets a
+   code for Alice to show at the counter.
+
+- **A reply still grants nothing.** The service takes no answer to an approval request, and an answer to a question in
+  text never counts as an approval.
+- **No payment.** Decided 29 Dec 2026: a reservation moves no money. Alice pays at the store. Payment has rules of its own,
+  set by others.
+- **The date of birth is shown.** Decided 29 Dec 2026: the store gets the full date, and the wallet says so first. An "18
+  or over" claim on the card would reveal less, and can come later. The store keeps the outcome and deletes the date.
+- **Encrypted to the wallet.** The service sees that this agent sent a request, and when, but not the store, the film or
+  the outcome. Requests are padded, so their length says little. Alice's wallet gives the agent a DID for this directly.
+  If it came from the service, the service could give its own and read along.
+- **What it proves.** The holder of a card that says 18 or over approved this. The holder signs the store's challenge and
+  host, not the terms: the store ties those together by the exchange. Citizenship is self-declared, which is fine for a
+  test, and the store can't tell who watches the film.
+- **To build:** a small film store, the approval request in the wallet, and a way for LibreChat to send one and wait for
+  the store. The [test repository](https://github.com/Cognitive-Proof/utopia-meatwad) runs the whole flow with the real
+  card, DIDComm kit, verifier and registry.
+
+### Let a reader ask about a file
+
+- **Discovery.** Propose a custom `DelegationContactService` entry in the aggregator's DID document at
+  `https://delegate.utopia-world.dev/.well-known/did.json`, pointing to `https://delegate.utopia-world.dev/contact`.
+  Publish one endpoint for the service. Keep individual wallet addresses out of the DID document and the file.
+- **Separate opt-in.** Alice chooses whether to receive third-party requests and which kinds to allow. A reader
+  can ask to reproduce the image, request a higher-resolution copy or a commercial licence, report a problem,
+  confirm an intended use or seek consent for AI training. Possession of the file or ZCAP gives no contact rights.
+- **Its own end date.** Proposed: the opt-in covers the files signed under one grant and lasts a year, unless Alice
+  chooses another date. She can renew or end it at any time. An agent's grant may last only 7 days, and readers find the
+  photograph long after that, so grant expiry doesn't end reader contact. Nor does revoking the grant, which only stops
+  the agent signing: the wallet asks whether to end reader contact too.
+- **One opt-in, one ID.** Each opt-in gets a new random ID, for LibreChat's questions too, and every question and reply
+  belongs to one opt-in. When that ends, its messages are deleted. Opting in again, perhaps with another wallet, starts
+  a new one and brings nothing back. Changing the end date or the kinds keeps the ID.
+- **Who is asking.** Proposed: the reader signs in through Utopia ID with a Citizen Card, as Alice does. The service gets
+  the name on the card and an ID for the reader that no other service gets. It uses the ID for blocking, rate limits and
+  returning the answer. Alice sees the name, marked as self-declared, and the reader is told so before sending.
+  Anyone can get a card, so a blocked reader could come back with a new one. Limit the requests for each file and each
+  wallet too.
+- **Routing.** The Verifier identifies the trusted aggregator from the verified ICA credential, and sends it that
+  credential with the question. The service checks its own signature on it, and that the invocation inside names the same
+  grant and the same hard binding hash (the `c2pa.hash.data` assertion's, not a hash of the whole file). So it needs no
+  list of signed files. All this comes before it looks for an opt-in, and anything malformed is refused like the rest, so
+  no error or delay shows whether there is one. It then applies Alice's preferences, filters abuse and applies the limits
+  before forwarding a request. Relay replies through the service without passing on wallet identifiers or DIDComm headers.
+
+### What the service keeps
+
+Proposed. Today it deletes a grant and its wallet connection 30 days after the grant ends. Contact needs records of its
+own:
+
+| Record | Deleted |
+|---|---|
+| Opt-in: its ID, the grant ID, the wallet connection, the kinds and the end date | when it ends: the end date, opting out, or a new opt-in in its place. LibreChat's also ends with the grant |
+| Question not yet delivered | 30 days after it was asked |
+| Delivered question | its text and the sender's name once the wallet confirms it has them. The request ID, the sender's ID and the kind stay until the answer, or 30 days after it was asked |
+| Approval request, encrypted | on delivery, or a day after it was sent. Nothing about it is kept |
+| Reply | 30 days after Alice sent it. The sender should keep a copy, as proof of what she allowed |
+| Blocked sender: an ID and nothing else | 30 days after the last opt-in for that grant ends. A new opt-in before then takes the blocks over |
+| DIDComm connection: the service's keys for it and the wallet's DID | when neither the grant's record nor an opt-in needs it |
+
+- **Sooner.** Ending an opt-in deletes its questions and replies at once, at whatever stage. So does blocking a sender, or
+  withdrawing a kind, for the messages concerned. A reply the sender hasn't collected by then is lost.
+- **Not only by a clean-up job.** Check the dates at each use, so a late job never lets a message through.
+- **Refused questions** are not kept. Nor are credentials, once checked. Keep message text and IDs out of the logs, and
+  let backups expire within 30 days.
+- **Tell Alice** that opting in means the service can link her to those files for longer.
+
+### What to test
+
+- **Round trip.** Use a pseudonymous grant and an offline wallet, for an agent and for a reader.
+- **No delivery.** A malformed credential, one that was changed or that another issuer signed, a hash that doesn't match,
+  a blocked sender, a kind Alice didn't allow or a missing opt-in. Each gets the same receipt as a delivered question, and
+  reveals no wallet or availability information.
+- **After the grant.** A reader's question still arrives once the grant has expired or been revoked, and after the 30 days.
+  An agent's doesn't.
+- **Stopping.** Check permission again before delivering a queued question and before returning a reply. Opting out, the
+  opt-in's end date and blocking stop both. A question refused before an opt-in isn't delivered after it.
+- **Opting in again.** The new opt-in, with the same wallet or another, gets no earlier question or reply.
+- **Deletion.** Each record in the table is gone when it should be, and nothing is left of a refused question.
+- **Approvals.** The film is reserved once after a valid approval. It isn't for somebody under 18, a revoked card, another
+  person's card, changed terms or another invitation, another agent's request, a second use, a decline or an expired
+  request. The service's records never contain the store or the film. The store's never contain the date of birth.
+- **Silence** never grants permission.
+
+### Still to decide
+
+- Whether a year is the right default, and whether there should be a longest term.
+- How the wallet gives the agent the DID to encrypt to: in LibreChat's settings beside the permission link, or in the grant,
+  which every signed file makes public.
+- Whether 30 days suits messages and blocks, and whether a reply the sender hasn't collected should outlive an opt-out.
+- Whether readers without a Citizen Card can ask. Without a sign-in, blocking and limits for each sender don't work.
 
 ## What every service repo must provide
 
