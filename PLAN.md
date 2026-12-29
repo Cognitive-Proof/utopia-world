@@ -479,10 +479,9 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
   chooses another date. She can renew or end it at any time. An agent's grant may last only 7 days, and readers find the
   photograph long after that, so grant expiry doesn't end reader contact. Nor does revoking the grant, which only stops
   the agent signing: the wallet asks whether to end reader contact too.
-- **What the service keeps.** Today it deletes a grant and its wallet connection 30 days after the grant ends. For an
-  opt-in it keeps a separate record: the grant ID, the wallet connection, the kinds allowed, the end date and whom she
-  blocked. It deletes the record when the opt-in ends. Tell Alice that opting in means the service can link her to those
-  files for longer.
+- **One opt-in, one ID.** Each opt-in gets a new random ID, for LibreChat's questions too, and every question and reply
+  belongs to one opt-in. When that ends, its messages are deleted. Opting in again, perhaps with another wallet, starts
+  a new one and brings nothing back. Changing the end date or the kinds keeps the ID.
 - **Who is asking.** Proposed: the reader signs in through Utopia ID with a Citizen Card, as Alice does. The service gets
   the name on the card and an ID for the reader that no other service gets. It uses the ID for blocking, rate limits and
   returning the answer. Alice sees the name, marked as self-declared, and the reader is told so before sending.
@@ -491,24 +490,49 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
 - **Routing.** The Verifier identifies the trusted aggregator from the verified ICA credential, and sends it that
   credential with the question. The service checks its own signature on it, and that the invocation inside names the same
   grant and the same hard binding hash (the `c2pa.hash.data` assertion's, not a hash of the whole file). So it needs no
-  list of signed files. It then applies Alice's preferences, filters abuse and applies the limits before forwarding a
-  request. Relay replies through the service without passing on wallet identifiers or DIDComm headers.
+  list of signed files. All this comes before it looks for an opt-in, and anything malformed is refused like the rest, so
+  no error or delay shows whether there is one. It then applies Alice's preferences, filters abuse and applies the limits
+  before forwarding a request. Relay replies through the service without passing on wallet identifiers or DIDComm headers.
+
+### What the service keeps
+
+Proposed. Today it deletes a grant and its wallet connection 30 days after the grant ends. Contact needs records of its
+own:
+
+| Record | Deleted |
+|---|---|
+| Opt-in: its ID, the grant ID, the wallet connection, the kinds and the end date | when it ends: the end date, opting out, or a new opt-in in its place. LibreChat's also ends with the grant |
+| Question not yet delivered | 30 days after it was asked |
+| Delivered question | its text and the sender's name once the wallet confirms it has them. The request ID, the sender's ID and the kind stay until the answer, or 30 days after it was asked |
+| Reply | 30 days after Alice sent it. The sender should keep a copy, as proof of what she allowed |
+| Blocked sender: an ID and nothing else | 30 days after the last opt-in for that grant ends. A new opt-in before then takes the blocks over |
+| DIDComm connection: the service's keys for it and the wallet's DID | when neither the grant's record nor an opt-in needs it |
+
+- **Sooner.** Ending an opt-in deletes its questions and replies at once, at whatever stage. So does blocking a sender, or
+  withdrawing a kind, for the messages concerned. A reply the sender hasn't collected by then is lost.
+- **Not only by a clean-up job.** Check the dates at each use, so a late job never lets a message through.
+- **Refused questions** are not kept. Nor are credentials, once checked. Keep message text and IDs out of the logs, and
+  let backups expire within 30 days.
+- **Tell Alice** that opting in means the service can link her to those files for longer.
 
 ### What to test
 
 - **Round trip.** Use a pseudonymous grant and an offline wallet, for an agent and for a reader.
-- **No delivery.** A credential that was changed or that another issuer signed, a hash that doesn't match, a blocked
-  sender, a kind Alice didn't allow or a missing opt-in. Each gets the same receipt as a delivered question, and reveals no
-  wallet or availability information.
+- **No delivery.** A malformed credential, one that was changed or that another issuer signed, a hash that doesn't match,
+  a blocked sender, a kind Alice didn't allow or a missing opt-in. Each gets the same receipt as a delivered question, and
+  reveals no wallet or availability information.
 - **After the grant.** A reader's question still arrives once the grant has expired or been revoked, and after the 30 days.
   An agent's doesn't.
 - **Stopping.** Check permission again before delivering a queued question and before returning a reply. Opting out, the
   opt-in's end date and blocking stop both. A question refused before an opt-in isn't delivered after it.
+- **Opting in again.** The new opt-in, with the same wallet or another, gets no earlier question or reply.
+- **Deletion.** Each record in the table is gone when it should be, and nothing is left of a refused question.
 - **Silence** never grants permission.
 
 ### Still to decide
 
 - Whether a year is the right default, and whether there should be a longest term.
+- Whether 30 days suits messages and blocks, and whether a reply the sender hasn't collected should outlive an opt-out.
 - Whether readers without a Citizen Card can ask. Without a sign-in, blocking and limits for each sender don't work.
 
 ## What every service repo must provide
