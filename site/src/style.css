@@ -361,6 +361,73 @@ span.host {
   background: var(--building-bg);
 }
 
+/* Wallets */
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.wallet {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.wallet h3 {
+  margin: 4px 0 0;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.wallet h4 {
+  margin: 24px 0 8px;
+  color: var(--ink);
+}
+
+.wallet p {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+}
+
+.wallet .button {
+  margin-top: 16px;
+}
+
+.wallet ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.92rem;
+}
+
+.wallet li + li {
+  margin-top: 12px;
+}
+
+.wallet pre {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #e8eff5;
+}
+
+.wallet pre code {
+  word-break: normal;
+}
+
+.wallet .note {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
 /* Start here */
 
 .site .gives {
@@ -498,6 +565,9 @@ span.host {
 }
 
 @media (max-width: 860px) {
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .path {
     grid-template-columns: 1fr;
     gap: 24px;

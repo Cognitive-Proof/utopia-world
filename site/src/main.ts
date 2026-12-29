@@ -1,5 +1,6 @@
 import "./style.css";
 import { anchors, sections, type Section, type Site, type Status } from "./sites";
+import { wallets, type Wallet } from "./wallets";
 
 const LABEL: Record<Status, string> = { live: "Live", building: "Building", planned: "Coming" };
 
@@ -55,6 +56,23 @@ function sectionBlock(s: Section) {
     </section>`;
 }
 
+function walletCard(w: Wallet) {
+  const steps = w.steps
+    .map((s) => `<li>${s.text}${s.code ? `<pre tabindex="0"><code>${esc(s.code)}</code></pre>` : ""}</li>`)
+    .join("");
+  return `
+    <article class="wallet">
+      <span class="role">${esc(w.kind)}</span>
+      <h3>${esc(w.name)}</h3>
+      <p>${esc(w.description)}</p>
+      <p><strong>Runs on</strong> ${esc(w.runsOn)}</p>
+      <a class="button" href="${esc(w.source)}">Source on GitHub</a>
+      <h4>Build it</h4>
+      <ol>${steps}</ol>
+      ${w.note ? `<p class="note">${w.note}</p>` : ""}
+    </article>`;
+}
+
 const counts = sections.flatMap((s) => s.groups.flatMap((g) => g.sites)).reduce<Record<Status, number>>(
   (n, s) => ((n[s.status] += 1), n),
   { live: 0, building: 0, planned: 0 },
@@ -84,12 +102,19 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
 
   <nav class="menu" aria-label="Sections">
     <div class="wrap">
+      <a href="#wallets">Get a wallet</a>
       ${sections.map((s) => `<a href="#${esc(s.id)}">${esc(s.nav)}</a>`).join("")}
       <a href="#anchors">Trust anchors</a>
     </div>
   </nav>
 
   <main class="wrap">
+    <section class="wallets" id="wallets">
+      <h2>First, get a wallet</h2>
+      <p class="goal">A wallet keeps your credentials and signs for you. There are two, both open source (Apache 2.0). There's nothing to install ready-made yet, so you build one yourself. Use them only for testing.</p>
+      <div class="wallet-grid">${wallets.map(walletCard).join("")}</div>
+    </section>
+
     ${sectionBlock(sections[0])}
 
     <section class="how">

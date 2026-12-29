@@ -41,7 +41,7 @@ export const sections: Section[] = [
   {
     id: "start",
     nav: "Start here",
-    title: "Start here: fill your wallet",
+    title: "Then, fill your wallet",
     goal: "Everything in Utopia begins with one of these three. Get one, or all of them.",
     groups: [
       {
