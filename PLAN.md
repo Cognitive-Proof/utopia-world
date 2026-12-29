@@ -456,6 +456,15 @@ Planned for after Phase 6b. Alice lets LibreChat sign a photograph for her. Late
 wants to reproduce it. The reader can ask Alice through the Delegation Service without learning her email address
 or wallet DID. If Alice signed under a pseudonym, the service keeps her name private too.
 
+Three parts, which don't depend on each other's rules:
+
+1. **Private contact.** Questions from an agent to its person, then from readers about a file. The answers are conversation.
+2. **Approvals.** An agent meets a decision that isn't its to make, brings it to its person, and carries on with a signed
+   answer. The film below is the first example. A hotel booking or a submission to a newspaper would work the same way.
+3. **Rights and consent.** A licence to reproduce a photograph, or to train AI on it, as signed terms with
+   [Utopia's consent types](#consent-types): which file, who, which uses, how long, where, credit and withdrawal. A reader's
+   question can lead to one, but a reply in text never is one.
+
 ### Start with the agent
 
 1. Alice opts in to questions from LibreChat for one wallet grant. The service keeps the link between the grant
@@ -470,39 +479,57 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
 ### Approve what the agent wants to do
 
 Decided 29 Dec 2026, as the main example for an agent's contact with its person. Alice asks her agent, in LibreChat, to
-reserve an R-rated film, which she will pick up at the rental store. The store requires people to be 18 or over. A "yes"
-from her wallet would show that she agreed but not how old she is, so the store asks for both: her approval, and the date
-of birth on her Citizen Card. The formats are those of `docs/phase-4-contracts.md`, not new ones.
+reserve an R-rated film, which she will pick up at the rental store. The store needs two things from her: her agreement to
+its terms, and proof that she is 18 or over. It gets them separately. The formats are those of `docs/phase-4-contracts.md`.
 
-1. The agent goes to the store over HTTPS and identifies itself with [Web Bot Auth](#phase-6b-web-bot-auth).
-2. The store starts a Present Proof 2.0 exchange that asks for `/credentialSubject/birth_date`. It gives the agent the
-   out-of-band invitation, and terms that it signs: its DID, the agent, the film, the store's address, the last day to
-   pick it up, the age, the invitation's hash and an end 10 minutes later.
-3. The agent puts both in a DIDComm v2 message encrypted to Alice's wallet, and sends it to the Delegation Service as an
-   approval request, which is a message type of its own. The service checks the agent's opt-in and delivers it.
-4. The wallet checks the store's signature, the end time, the invitation and that the agent is one of Alice's. Only then
-   does it connect to the store. It shows her the store, the film, the pickup, the agent and the date it would show.
-5. If she agrees, the wallet presents the card **to the store, not through the agent or the service**, with the date of
-   birth and nothing else that is optional.
-6. The store sends the presentation to the verifier, which checks the holder, the issuer, the dates and whether the card
-   was revoked. The store checks the age. The agent can then reserve that film, once, before the request ends, and gets a
-   code for Alice to show at the counter.
+1. The agent goes to the store over HTTPS and identifies itself with [Web Bot Auth](#phase-6b-web-bot-auth). It asks for a
+   film. The minimum age, the pickup and what is available are the store's to say, not the agent's.
+2. The store puts its terms in a verifiable credential of a type for that purpose, `FilmReservationTermsCredential`: the
+   agent, the film, the age, the pickup, where to withdraw, and an end 10 minutes later. It gives the agent an invitation for
+   the wallet, signed with the store's key and naming the agent.
+3. The agent sends that to Alice's wallet through the Delegation Service, as an approval request, which is a message type of
+   its own. It is a DIDComm v2 message encrypted to the wallet.
+4. The wallet checks the store's signature on the invitation before it connects. It then takes the terms, which must come from
+   the same store, and shows Alice the store, the agent and every term.
+5. If she agrees, she **countersigns**: the wallet signs a statement that she accepts exactly those terms. That is the
+   agreement, and it governs the terms.
+6. The store asks for the date of birth on her Citizen Card, signed with **the same key**. The verifier checks the card. The
+   store checks the age and discards the presentation, which was only for verification.
+7. The agent can reserve that film, once, before the request ends. The store sends Alice a signed receipt, with the code to
+   show at the counter.
 
+- **The agreement stands by itself.** It carries the store's signature and Alice's, so anyone can check who agreed to what,
+  with which agent, without the store's records. It has no date of birth, so both sides can keep it.
+- **Accepting is a statement of its own.** Showing a credential only shows that one holds it. An `AcceptancePresentation`
+  says that its holder accepts the terms in it, and the wallet asks for that in a separate way, "Do you agree?". It accepts
+  no type of terms that it doesn't know, and signs the very credential it showed.
+- **An agreement isn't a reservation.** Alice can agree and then not pass the age check. The receipt says that the store
+  checked and reserved. Terms that lead to no reservation are marked in the store's status list.
+- **Taking it back.** Decided 29 Dec 2026: her yes stands until it runs out or she withdraws it, up to the pickup. The wallet
+  sends a signed withdrawal to the address in the terms. The store can cancel too. Either way the status list says so, and
+  whoever checks an agreement checks that list.
+- **No permission in advance.** Decided 29 Dec 2026: the agent shows the store none. Her permission to sign photographs has
+  nothing to do with films, and the store shouldn't learn of it. Whoever countersigns is the one who agrees. So Alice can use
+  this whether or not she signs photographs under a pseudonym.
+- **One key, so linkable.** The terms and the card share a key, which is how the store knows it is one person. It is the same
+  key at every store, so stores that compare records can recognise her. A key for each store would need the card to prove
+  that both are hers.
 - **A reply still grants nothing.** The service takes no answer to an approval request, and an answer to a question in
   text never counts as an approval.
 - **No payment.** Decided 29 Dec 2026: a reservation moves no money. Alice pays at the store. Payment has rules of its own,
   set by others.
 - **The date of birth is shown.** Decided 29 Dec 2026: the store gets the full date, and the wallet says so first. An "18
-  or over" claim on the card would reveal less, and can come later. The store keeps the outcome and deletes the date.
-- **Encrypted to the wallet.** The service sees that this agent sent a request, and when, but not the store, the film or
-  the outcome. Requests are padded, so their length says little. Alice's wallet gives the agent a DID for this directly.
-  If it came from the service, the service could give its own and read along.
-- **What it proves.** The holder of a card that says 18 or over approved this. The holder signs the store's challenge and
-  host, not the terms: the store ties those together by the exchange. Citizenship is self-declared, which is fine for a
-  test, and the store can't tell who watches the film.
-- **To build:** a small film store, the approval request in the wallet, and a way for LibreChat to send one and wait for
-  the store. The [test repository](https://github.com/Cognitive-Proof/utopia-meatwad) runs the whole flow with the real
-  card, DIDComm kit, verifier and registry.
+  or over" claim on the card would reveal less, and should replace it outside a test. Citizenship is self-declared, so the
+  example shows that the parts work together, not anybody's real age.
+- **Encrypted to the wallet.** Alice's wallet gives the agent a DID for this directly. If it came from the service, the
+  service could give its own and read along. Requests are padded, so their length says little.
+- **Other terms, the same way.** A licence to reproduce a photograph or to train AI on it would be a credential type of its
+  own, countersigned like this. Those belong with [Utopia's consent types](#consent-types), not in the messages here.
+- **To build:** a small film store; the context, shape and type of the terms, the receipt and the signed invitation
+  published, with a registry that says who may issue them, so that the verifier accepts them and the wallet can say whether
+  it knows a store; the "Do you agree?" screen, receipts and withdrawing in the wallet; and a way for LibreChat to send a
+  request and wait for the store. The [test repository](https://github.com/Cognitive-Proof/utopia-meatwad) runs the whole
+  flow with the real card, DIDComm kit, verifier and registry. Accepting and withdrawing are in the kit, not yet released.
 
 ### Let a reader ask about a file
 
@@ -531,6 +558,17 @@ of birth on her Citizen Card. The formats are those of `docs/phase-4-contracts.m
   no error or delay shows whether there is one. It then applies Alice's preferences, filters abuse and applies the limits
   before forwarding a request. Relay replies through the service without passing on wallet identifiers or DIDComm headers.
 
+### Who learns what
+
+Three different promises, which shouldn't be taken for one another:
+
+- **From a reader:** Alice's wallet, address, and name if she signed under a pseudonym. Nor whether she gets questions at all.
+- **From her agent:** the same, and what she tells a store. It learns only whether a reservation went through.
+- **From the service itself:** the content of approval requests, and nothing more. It has to know which wallet belongs to
+  which grants, so it can link Alice's pseudonyms to each other, and see who asks about which file and how often. Short
+  retention limits that, but doesn't prevent it. Tell her so when she opts in. Keep these records apart from the others, and
+  consider a separate wallet connection for each pseudonym, so that the link isn't there to begin with.
+
 ### What the service keeps
 
 Proposed. Today it deletes a grant and its wallet connection 30 days after the grant ends. Contact needs records of its
@@ -541,13 +579,16 @@ own:
 | Opt-in: its ID, the grant ID, the wallet connection, the kinds and the end date | when it ends: the end date, opting out, or a new opt-in in its place. LibreChat's also ends with the grant |
 | Question not yet delivered | 30 days after it was asked |
 | Delivered question | its text and the sender's name once the wallet confirms it has them. The request ID, the sender's ID and the kind stay until the answer, or 30 days after it was asked |
-| Approval request, encrypted | on delivery, or a day after it was sent. Nothing about it is kept |
-| Reply | 30 days after Alice sent it. The sender should keep a copy, as proof of what she allowed |
-| Blocked sender: an ID and nothing else | 30 days after the last opt-in for that grant ends. A new opt-in before then takes the blocks over |
+| Approval request, encrypted | once the wallet confirms it has it, or at the end that the agent gives with it: 10 minutes for the film, a day at most. Nothing about it is kept |
+| Reply | 30 days after Alice sent it. The sender can keep a copy. It is information, not proof of a permission: that takes countersigned terms |
+| Blocked sender: an ID and nothing else | 30 days after the day the last opt-in for that grant ended, not the day a job noticed. A new opt-in before then takes the blocks over |
 | DIDComm connection: the service's keys for it and the wallet's DID | when neither the grant's record nor an opt-in needs it |
 
 - **Sooner.** Ending an opt-in deletes its questions and replies at once, at whatever stage. So does blocking a sender, or
   withdrawing a kind, for the messages concerned. A reply the sender hasn't collected by then is lost.
+- **Delivery.** The wallet gets a message again until it confirms that it has stored it, so a dropped connection loses nothing.
+  Each has an ID, and the wallet takes it once. The confirmation and the deletion are one step, and a message that ends in
+  between is gone for both.
 - **Not only by a clean-up job.** Check the dates at each use, so a late job never lets a message through.
 - **Refused questions** are not kept. Nor are credentials, once checked. Keep message text and IDs out of the logs, and
   let backups expire within 30 days.
@@ -565,9 +606,14 @@ own:
   opt-in's end date and blocking stop both. A question refused before an opt-in isn't delivered after it.
 - **Opting in again.** The new opt-in, with the same wallet or another, gets no earlier question or reply.
 - **Deletion.** Each record in the table is gone when it should be, and nothing is left of a refused question.
-- **Approvals.** The film is reserved once after a valid approval. It isn't for somebody under 18, a revoked card, another
-  person's card, changed terms or another invitation, another agent's request, a second use, a decline or an expired
-  request. The service's records never contain the store or the film. The store's never contain the date of birth.
+- **Approvals.** The film is reserved once, after Alice accepts the terms and shows a good card with the same key. It isn't
+  for somebody under 18, a revoked or copied card, a card and terms of different people, changed or incomplete terms, terms
+  that were only shown, a second use, a decline or an expired request. The wallet doesn't connect for an invitation that the
+  store didn't sign, or that is for another agent. After a withdrawal the code doesn't work and the agreement checks as no
+  longer in force. The service's records never contain the store or the film. The store's never contain the date of birth,
+  and nothing at all of a request that led to no reservation.
+- **Delivery.** A wallet that disconnects or restarts before it confirms still gets the message, and acts on it once. The
+  service's records survive a restart.
 - **Silence** never grants permission.
 
 ### Still to decide
@@ -576,6 +622,10 @@ own:
 - How the wallet gives the agent the DID to encrypt to: in LibreChat's settings beside the permission link, or in the grant,
   which every signed file makes public.
 - Whether 30 days suits messages and blocks, and whether a reply the sender hasn't collected should outlive an opt-out.
+- Whether Alice can opt in for one photograph, or leave one out, when a grant covers many. The service would need a list of
+  those files, which it doesn't keep now.
+- Whether the wallet should use a key for each store, and how the card would then show that both keys are Alice's.
+- How the wallet tells a store it can trust from one that merely signs with its own site's key.
 - Whether readers without a Citizen Card can ask. Without a sign-in, blocking and limits for each sender don't work.
 
 ## What every service repo must provide
