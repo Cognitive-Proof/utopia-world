@@ -120,9 +120,38 @@ abbr {
   color: #b7c7d3;
 }
 
+/* Menu */
+
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.menu .wrap {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+}
+
+.menu a {
+  padding: 12px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.menu a:hover {
+  text-decoration: underline;
+}
+
 /* Sections */
 
 main section {
+  scroll-margin-top: 48px;
   padding: 56px 0 8px;
 }
 
@@ -177,24 +206,20 @@ h2 {
 
 /* Sites */
 
-.phase {
-  margin-bottom: 40px;
-}
-
-.phase-head {
-  margin-bottom: 16px;
-}
-
-.phase-head h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--ink-2);
-}
-
-.phase-head p {
-  margin: 4px 0 0;
+.goal {
+  margin: -12px 0 20px;
   color: var(--muted);
   max-width: 760px;
+}
+
+.group + .group {
+  margin-top: 28px;
+}
+
+.group h3 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: var(--ink-2);
 }
 
 .grid {
@@ -275,7 +300,7 @@ h2 {
   background: var(--planned-bg);
 }
 
-.site h3 {
+.site h4 {
   margin: 12px 0 2px;
   font-size: 1.1rem;
   color: var(--ink);
@@ -303,6 +328,157 @@ span.host {
   border-top: 1px solid var(--line);
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+.site footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.formats {
+  display: flex;
+  gap: 6px;
+}
+
+.format {
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: #e2ecf4;
+}
+
+.format.mdoc {
+  color: #6b3fa0;
+  background: #efe7f8;
+}
+
+.format.x509 {
+  color: var(--building);
+  background: var(--building-bg);
+}
+
+/* Wallets */
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.wallet {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.wallet h3 {
+  margin: 4px 0 0;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.wallet h4 {
+  margin: 24px 0 8px;
+  color: var(--ink);
+}
+
+.wallet p {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+}
+
+.wallet .button {
+  margin-top: 16px;
+}
+
+.wallet ol {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.92rem;
+}
+
+.wallet li + li {
+  margin-top: 12px;
+}
+
+.wallet pre {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #e8eff5;
+}
+
+.wallet pre code {
+  word-break: normal;
+}
+
+.wallet .note {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* Start here */
+
+.site .gives {
+  flex: none;
+  margin: 16px 0 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.gives + h4 {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.site .use-at {
+  flex: none;
+  color: var(--text);
+}
+
+/* The order to visit sites in */
+
+.path {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  background: #e9eff4;
+  border-radius: 12px;
+}
+
+.path li {
+  position: relative;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.path li + li::before {
+  content: "→";
+  position: absolute;
+  left: -24px;
+  color: var(--ink-2);
+}
+
+.path strong {
+  display: block;
+  color: var(--ink);
 }
 
 /* Anchors */
@@ -389,6 +565,18 @@ span.host {
 }
 
 @media (max-width: 860px) {
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .path {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .path li + li::before {
+    content: "↓";
+    left: 0;
+    top: -22px;
+  }
   .anchor {
     grid-template-columns: 1fr;
   }

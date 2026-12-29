@@ -9,7 +9,7 @@
 //   a Firestore database with MongoDB compatibility). Originals in a Cloud Storage bucket (DATA_BUCKET_NAME).
 // - Writes: only the service accounts in SA_AUTH_ACCOUNTS (JSON: email → scopes), by Google ID token with audience
 //   SA_AUTH_AUDIENCE, which is what c2pa-signing-service sends with SOFT_BINDING_AUTH=google.
-// - Reads: manifests, originals and matching are open to anyone.
+// - Reads: manifests, originals and matching are open to anyone, and to pages on any site (CORS).
 //
 // LOOKUP_DEV=1 runs it with no auth and originals in memory, for local tests only.
 import { createRequire } from 'node:module'
@@ -89,5 +89,12 @@ app.set('trust proxy', 1)
 const outer = express()
 outer.disable('x-powered-by')
 outer.get('/health', (_req, res) => res.type('text/plain').send('ok'))
+// Browsers may read the answers on any site (the Utopia Verifier's page asks from its own), so that each visitor is a client
+// of their own to the rate limits. Set here, so that refusals have it too. It lets no page write: that takes an ID token, and
+// a browser asks before it sends one, which isn't answered.
+outer.use('/v1', (_req, res, next) => {
+  res.set('Access-Control-Allow-Origin', '*')
+  next()
+})
 outer.use(app)
 outer.listen(port, () => console.log(`lookup on ${process.env.REPO_URI} (listening on :${port}${dev ? ', LOOKUP_DEV' : ''})`))
