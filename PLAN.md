@@ -467,6 +467,43 @@ or wallet DID. If Alice signed under a pseudonym, the service keeps her name pri
    A reply leaves the editing grant unchanged. If submission needs another permission, request it separately.
 4. LibreChat's questions stop when the grant expires, or when Alice revokes it or opts out.
 
+### Approve what the agent wants to do
+
+Decided 29 Dec 2026, as the main example for an agent's contact with its person. Alice asks her agent, in LibreChat, to
+reserve an R-rated film, which she will pick up at the rental store. The store requires people to be 18 or over. A "yes"
+from her wallet would show that she agreed but not how old she is, so the store asks for both: her approval, and the date
+of birth on her Citizen Card. The formats are those of `docs/phase-4-contracts.md`, not new ones.
+
+1. The agent goes to the store over HTTPS and identifies itself with [Web Bot Auth](#phase-6b-web-bot-auth).
+2. The store starts a Present Proof 2.0 exchange that asks for `/credentialSubject/birth_date`. It gives the agent the
+   out-of-band invitation, and terms that it signs: its DID, the agent, the film, the store's address, the last day to
+   pick it up, the age, the invitation's hash and an end 10 minutes later.
+3. The agent puts both in a DIDComm v2 message encrypted to Alice's wallet, and sends it to the Delegation Service as an
+   approval request, which is a message type of its own. The service checks the agent's opt-in and delivers it.
+4. The wallet checks the store's signature, the end time, the invitation and that the agent is one of Alice's. Only then
+   does it connect to the store. It shows her the store, the film, the pickup, the agent and the date it would show.
+5. If she agrees, the wallet presents the card **to the store, not through the agent or the service**, with the date of
+   birth and nothing else that is optional.
+6. The store sends the presentation to the verifier, which checks the holder, the issuer, the dates and whether the card
+   was revoked. The store checks the age. The agent can then reserve that film, once, before the request ends, and gets a
+   code for Alice to show at the counter.
+
+- **A reply still grants nothing.** The service takes no answer to an approval request, and an answer to a question in
+  text never counts as an approval.
+- **No payment.** Decided 29 Dec 2026: a reservation moves no money. Alice pays at the store. Payment has rules of its own,
+  set by others.
+- **The date of birth is shown.** Decided 29 Dec 2026: the store gets the full date, and the wallet says so first. An "18
+  or over" claim on the card would reveal less, and can come later. The store keeps the outcome and deletes the date.
+- **Encrypted to the wallet.** The service sees that this agent sent a request, and when, but not the store, the film or
+  the outcome. Requests are padded, so their length says little. Alice's wallet gives the agent a DID for this directly.
+  If it came from the service, the service could give its own and read along.
+- **What it proves.** The holder of a card that says 18 or over approved this. The holder signs the store's challenge and
+  host, not the terms: the store ties those together by the exchange. Citizenship is self-declared, which is fine for a
+  test, and the store can't tell who watches the film.
+- **To build:** a small film store, the approval request in the wallet, and a way for LibreChat to send one and wait for
+  the store. The [test repository](https://github.com/Cognitive-Proof/utopia-meatwad) runs the whole flow with the real
+  card, DIDComm kit, verifier and registry.
+
 ### Let a reader ask about a file
 
 - **Discovery.** Propose a custom `DelegationContactService` entry in the aggregator's DID document at
@@ -504,6 +541,7 @@ own:
 | Opt-in: its ID, the grant ID, the wallet connection, the kinds and the end date | when it ends: the end date, opting out, or a new opt-in in its place. LibreChat's also ends with the grant |
 | Question not yet delivered | 30 days after it was asked |
 | Delivered question | its text and the sender's name once the wallet confirms it has them. The request ID, the sender's ID and the kind stay until the answer, or 30 days after it was asked |
+| Approval request, encrypted | on delivery, or a day after it was sent. Nothing about it is kept |
 | Reply | 30 days after Alice sent it. The sender should keep a copy, as proof of what she allowed |
 | Blocked sender: an ID and nothing else | 30 days after the last opt-in for that grant ends. A new opt-in before then takes the blocks over |
 | DIDComm connection: the service's keys for it and the wallet's DID | when neither the grant's record nor an opt-in needs it |
@@ -527,11 +565,16 @@ own:
   opt-in's end date and blocking stop both. A question refused before an opt-in isn't delivered after it.
 - **Opting in again.** The new opt-in, with the same wallet or another, gets no earlier question or reply.
 - **Deletion.** Each record in the table is gone when it should be, and nothing is left of a refused question.
+- **Approvals.** The film is reserved once after a valid approval. It isn't for somebody under 18, a revoked card, another
+  person's card, changed terms or another invitation, another agent's request, a second use, a decline or an expired
+  request. The service's records never contain the store or the film. The store's never contain the date of birth.
 - **Silence** never grants permission.
 
 ### Still to decide
 
 - Whether a year is the right default, and whether there should be a longest term.
+- How the wallet gives the agent the DID to encrypt to: in LibreChat's settings beside the permission link, or in the grant,
+  which every signed file makes public.
 - Whether 30 days suits messages and blocks, and whether a reply the sender hasn't collected should outlive an opt-out.
 - Whether readers without a Citizen Card can ask. Without a sign-in, blocking and limits for each sender don't work.
 
