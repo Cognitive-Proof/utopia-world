@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys one of the Phase 4 services built on @cognitive-proof/didcomm-kit, or the delegation service, to Cloud Run.
 #
-#   deploy/phase4/deploy.sh citizens|id|hospital|store|delegate
+#   deploy/phase4/deploy.sh citizens|id|hospital|store|delegate|films
 #
 #   citizens  utopia-citizenship   https://citizens.utopia-world.dev
 #   id        utopia-id            https://id.utopia-world.dev
@@ -10,9 +10,10 @@
 #    the No-AI Registry by deploy/no-ai/deploy.sh, which shares utopia-id-client-no-ai)
 #   store     utopia-health-store  https://store.utopia-world.dev
 #   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret, and it asks for the scope card_key)
+#   films     utopia-video-rental  https://films.utopia-world.dev      (its database is video-rental: `films` is the film registry's)
 #
-# Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages, with the
-# token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
+# Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages (for films, from
+# npmjs.com, without a token), with the token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
 # with MongoDB compatibility, a service account limited to that database and this service's secrets, and those secrets,
 # generated straight into Secret Manager. Scales to zero, one instance at most.
 #
@@ -24,7 +25,7 @@
 # run this again to publish it. The verifier refuses their credentials until then.
 set -euo pipefail
 
-NAME=${1:?usage: deploy.sh citizens|id|hospital|store|delegate}
+NAME=${1:?usage: deploy.sh citizens|id|hospital|store|delegate|films}
 PROJECT=utopia-world-identity
 REGION=us-central1
 REPO=utopia
@@ -38,6 +39,8 @@ gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 retry() { for i in 1 2 3 4 5 6 7 8; do "$@" && return 0; echo "  retrying in 10s"; sleep 10; done; return 1; }
 
 ENVFILE=$TMP/env.yaml
+BUILD=cloudbuild-packages.yaml
+CPU=--cpu-throttling
 SECRETS=()   # ENV_NAME=secret, or /path=secret for a file
 new_secret() { # name: 32 random bytes, unless it exists
   gc secrets describe "$1" >/dev/null 2>&1 ||
@@ -116,6 +119,14 @@ case "$NAME" in
       echo 'UTOPIA_ID_URL: "https://id.utopia-world.dev"'
       echo 'UTOPIA_ID_CLIENT_ID: "utopia-delegate"'
       echo 'TIME_STAMP_URL: "http://timestamp.digicert.com"'; } >> "$ENVFILE" ;;
+  films)
+    SRC=utopia-video-rental DB=video-rental
+    BUILD=cloudbuild.yaml
+    # It goes on with an agent's reservation after it has answered the wallet
+    CPU=--no-cpu-throttling
+    secret WALLET_KEY films-wallet-key
+    issuer films
+    echo "$VERIFIER" >> "$ENVFILE" ;;
   *) echo "unknown service $NAME" >&2; exit 1 ;;
 esac
 SERVICE=utopia-${NAME}
@@ -129,18 +140,20 @@ fi
 COMMIT=$(git -C "$GH/$SRC" rev-parse --short=12 HEAD)
 IMAGE=${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${SRC}:${COMMIT}
 if ! gc artifacts docker images describe "$IMAGE" >/dev/null 2>&1; then
-  # A GitHub token (classic) with read:packages and nothing else, put there by hand once:
-  #   gcloud --project utopia-world-identity secrets create github-packages-token --replication-policy automatic --data-file=-
-  # The one stored on 2026-12-22 EXPIRES ON 2027-03-22; builds fail from then on (what is running isn't affected).
-  # Replace it with `secrets versions add github-packages-token --data-file=-`.
-  gc secrets describe github-packages-token >/dev/null 2>&1 ||
-    { echo "no secret github-packages-token: see the comment in $0" >&2; exit 1; }
-  retry gc secrets add-iam-policy-binding github-packages-token \
-    --member "serviceAccount:utopia-builder@${PROJECT}.iam.gserviceaccount.com" \
-    --role roles/secretmanager.secretAccessor >/dev/null
+  if [ "$BUILD" = cloudbuild-packages.yaml ]; then
+    # A GitHub token (classic) with read:packages and nothing else, put there by hand once:
+    #   gcloud --project utopia-world-identity secrets create github-packages-token --replication-policy automatic --data-file=-
+    # The one stored on 2026-12-22 EXPIRES ON 2027-03-22; builds fail from then on (what is running isn't affected).
+    # Replace it with `secrets versions add github-packages-token --data-file=-`.
+    gc secrets describe github-packages-token >/dev/null 2>&1 ||
+      { echo "no secret github-packages-token: see the comment in $0" >&2; exit 1; }
+    retry gc secrets add-iam-policy-binding github-packages-token \
+      --member "serviceAccount:utopia-builder@${PROJECT}.iam.gserviceaccount.com" \
+      --role roles/secretmanager.secretAccessor >/dev/null
+  fi
   mkdir -p "$TMP/ctx"
   git -C "$GH/$SRC" archive HEAD | tar -x -C "$TMP/ctx"
-  gc builds submit "$TMP/ctx" --region "$REGION" --config "$HERE/../cloudbuild-packages.yaml" --substitutions "_IMAGE=$IMAGE"
+  gc builds submit "$TMP/ctx" --region "$REGION" --config "$HERE/../$BUILD" --substitutions "_IMAGE=$IMAGE"
 fi
 DIGEST=$(gc artifacts docker images describe "$IMAGE" --format 'value(image_summary.digest)')
 echo "image $IMAGE@$DIGEST"
@@ -172,6 +185,7 @@ done
 
 echo "== Cloud Run"
 # All state is in the database and /didcomm holds each answer until its work is done, so CPU during requests is enough.
+# Not for films: see above. It also has agents' reservations in memory, which go when it scales to zero.
 # A new service account's database access takes a minute or two to work, and the service needs it to start.
 retry gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -181,7 +195,7 @@ retry gc run deploy "$SERVICE" \
   --port 8080 \
   --cpu 1 --memory 1Gi \
   --min-instances 0 --max-instances 1 \
-  --cpu-throttling --cpu-boost \
+  "$CPU" --cpu-boost \
   --execution-environment gen2 \
   --env-vars-file "$ENVFILE" \
   --set-secrets "$SET_SECRETS" \
