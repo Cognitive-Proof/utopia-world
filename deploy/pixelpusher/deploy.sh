@@ -79,7 +79,7 @@ gc run deploy "$SERVICE" \
   --no-cpu-throttling \
   --session-affinity \
   --execution-environment gen2 \
-  --set-env-vars "PUBLIC_ORIGIN=https://${DOMAIN},STUB_WALLET=0,TSA_URL=http://timestamp.digicert.com" \
+  --set-env-vars "PUBLIC_ORIGIN=https://${DOMAIN},STUB_WALLET=0,TSA_URL=http://timestamp.digicert.com,CAWG_CRL_URL=https://ca.utopia-world.dev/crl,CAWG_CRL_PATH=/tmp/cawg-root.crl" \
   --set-secrets "$SET_SECRETS" \
   --labels "app=utopia-world,service=pixelpusher,commit=${PP}"
 

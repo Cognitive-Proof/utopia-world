@@ -76,6 +76,8 @@ C2PA_CERT_CHAIN_FILE: "/secrets/c2pa-chain/chain.pem"
 C2PA_PRIVATE_KEY_FILE: "/secrets/c2pa-key/key.pem"
 STORE_ORIGINALS_ENABLED: "true"
 CAWG_ROOT_FILE: "/secrets/cawg-root/root.pem"
+CAWG_CRL_URL: "https://ca.utopia-world.dev/crl"
+CAWG_CRL_PATH: "/tmp/cawg-root.crl"
 ENV
 gc run deploy "$SERVICE" \
   --region "$REGION" \
