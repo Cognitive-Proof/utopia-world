@@ -19,7 +19,7 @@ The CA keeps its data in the bucket `utopia-world-identity-ca-data`. The root ke
   wants the list signed by the certificate's own issuer won't count it. Replace such a certificate by enrolling or renewing.
 - `/api/certificates` stops showing identifiers, keys and certificates, also for the old ones.
 
-This was tried on a local copy: data written by `ca-example-cawg` at `50f4eb7`, with made-up names and a root made with `pki/root-g1.cnf`.
+This was tried on a local copy: data written by the version live until then (`ca-example-cawg` at `5cf9cba`), with made-up names and a root made with `pki/root-g1.cnf`.
 
 ## When idle
 
@@ -43,7 +43,7 @@ Note the revision that is serving, to roll back to:
 gcloud --project utopia-world-identity run services describe utopia-ca --region us-central1 --format 'value(status.latestReadyRevisionName)'
 ```
 
-Delete the backup once the new version is known to work.
+Delete the backup once the new version is known to work. Google also keeps anything deleted or overwritten in a bucket for 7 days (soft delete).
 
 ## Roll back
 
