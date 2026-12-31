@@ -12,8 +12,8 @@
 #   delegate  utopia-delegate      https://delegate.utopia-world.dev   (after id: they share a client secret, and it asks for the scope card_key)
 #   films     utopia-video-rental  https://films.utopia-world.dev      (its database is video-rental: `films` is the film registry's)
 #
-# Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages (for films, from
-# npmjs.com, without a token), with the token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
+# Safe to re-run. Builds the committed HEAD of the service (git archive); the kit comes from GitHub Packages (for citizens,
+# hospital and films, from npmjs.com, without a token), with the token in the secret github-packages-token (made by hand, see below). Makes, if missing: a Firestore Enterprise database
 # with MongoDB compatibility, a service account limited to that database and this service's secrets, and those secrets,
 # generated straight into Secret Manager. Scales to zero, one instance at most.
 #
@@ -75,6 +75,7 @@ VERIFIER='VERIFIER_URL: "https://verify.utopia-world.dev"'
 case "$NAME" in
   citizens)
     SRC=utopia-citizenship DB=citizens
+    BUILD=cloudbuild.yaml
     secret BETTER_AUTH_SECRET citizens-better-auth-secret
     secret WALLET_KEY citizens-wallet-key
     secret ADMIN_TOKEN citizens-admin-token
@@ -97,6 +98,7 @@ case "$NAME" in
     { echo "$VERIFIER"; echo 'SIGNING_KEYS_FILE: "/secrets/signing-keys/keys.json"'; } >> "$ENVFILE" ;;
   hospital)
     SRC=utopia-hospital DB=hospital
+    BUILD=cloudbuild.yaml
     secret BETTER_AUTH_SECRET hospital-better-auth-secret
     secret WALLET_KEY hospital-wallet-key
     secret ADMIN_TOKEN hospital-admin-token
