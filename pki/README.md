@@ -107,6 +107,7 @@ DID document and in each record; it is in the secret `film-registry-issuer-certs
 | Valid | 2026-12-25 to 2027-12-25 |
 
 To replace it before it expires, run `deploy/certify.sh film-registry` again, then redeploy the registry.
+The CA certifies a key once, so from the certificate after that, each needs a new key: see the top of that script.
 
 ## Issued: the Utopia Newspaper's publisher certificate
 
@@ -122,6 +123,7 @@ the Newspaper's DID document; the chain is in the secret `newspaper-publisher-ce
 | Valid | 2026-12-25 to 2027-12-25 |
 
 To replace it before it expires, run `deploy/certify.sh newspaper` again, then redeploy the Newspaper.
+The CA certifies a key once, so from the certificate after that, each needs a new key: see the top of that script.
 
 ## Issued: the No-AI Registry's document-signing certificate
 
@@ -136,6 +138,7 @@ each credential; it is in the secret `no-ai-issuer-certs`.
 | Valid | 2026-12-26 to 2027-12-26 |
 
 To replace it before it expires, run `deploy/certify.sh no-ai` again, then redeploy the registry.
+The CA certifies a key once, so from the certificate after that, each needs a new key: see the top of that script.
 
 ## Issued: C2PA claim-signing certificates
 

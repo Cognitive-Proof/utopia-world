@@ -16,7 +16,8 @@
 #   - a Firestore Enterprise database `no-ai` with MongoDB compatibility: users, sessions and declarations, with a small
 #     copy of each image for staff
 #   - the secret no-ai-issuer-key: a new Ed25519 key, kept locally in pki/private/no-ai/issuer.key (ignored by git).
-#     Never replace it once in use: every credential in an image would stop verifying
+#     Never replace it by hand once in use: every credential in an image would stop verifying. ../certify.sh does it,
+#     once the new key is published beside the old one
 #   - the secrets no-ai-better-auth-secret and no-ai-admin-token (which opens /admin), random
 #   - the secret utopia-id-client-no-ai, shared with Utopia ID (CLIENT_SECRET_UTOPIA_NO_AI): whichever deploys first makes it
 #   - the secrets no-ai-claim-key and no-ai-claim-chain, its C2PA claim signer (../claim.sh)
@@ -101,6 +102,7 @@ ed25519_secret() {
 }
 ed25519_secret "$KEY_SECRET" "$LOCAL_KEY"
 . "$HERE/../claim.sh"
+. "$HERE/../published_keys.sh"
 claim_secrets no-ai
 if ! gc secrets describe "$AUTH_SECRET" >/dev/null 2>&1; then
   openssl rand -base64 48 | tr -d '\n' | gc secrets create "$AUTH_SECRET" --replication-policy automatic --data-file -
@@ -159,6 +161,7 @@ SIGNED_IMAGES_BUCKET: "${BUCKET}"
 CLAIM_KEY: "/secrets/claim-key/claim.key"
 CLAIM_CERTS: "/secrets/claim-certs/chain.pem"
 ENV
+published_keys no-ai "$KEY_SECRET" >> "$ENVFILE"
 SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,ADMIN_TOKEN=${ADMIN_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest,/secrets/claim-key/claim.key=${CLAIM_KEY_SECRET}:latest,/secrets/claim-certs/chain.pem=${CLAIM_CHAIN_SECRET}:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"

@@ -18,7 +18,8 @@
 # generated straight into Secret Manager. Scales to zero, one instance at most.
 #
 # Never replace once in use: utopia-id-subject-secret (every citizen would become a new user at every app), the
-# *-wallet-key secrets (the DIDComm keys in the database become unreadable) and the *-issuer-key secrets. Nor
+# *-wallet-key secrets (the DIDComm keys in the database become unreadable) and the *-issuer-key secrets (certify.sh does,
+# once the new key is published beside the old one). Nor
 # delegate-signing-key: every file an agent has signed would stop verifying, because validators read only the current key.
 #
 # After citizens and hospital answer at their own domain, deploy/phase4/certify.sh gets their Utopia CA certificate;
@@ -41,6 +42,7 @@ retry() { for i in 1 2 3 4 5 6 7 8; do "$@" && return 0; echo "  retrying in 10s
 ENVFILE=$TMP/env.yaml
 BUILD=cloudbuild-packages.yaml
 CPU=--cpu-throttling
+. "$HERE/../published_keys.sh"
 SECRETS=()   # ENV_NAME=secret, or /path=secret for a file
 new_secret() { # name: 32 random bytes, unless it exists
   gc secrets describe "$1" >/dev/null 2>&1 ||
@@ -61,6 +63,7 @@ issuer() { # prefix: the signing key, and its certificate chain once there is on
   new_issuer_key "$1-issuer-key"
   SECRETS+=("/secrets/issuer-key/issuer.key=$1-issuer-key")
   echo 'ISSUER_KEY: "/secrets/issuer-key/issuer.key"' >> "$ENVFILE"
+  published_keys "$1" "$1-issuer-key" >> "$ENVFILE"
   if gc secrets describe "$1-issuer-certs" >/dev/null 2>&1; then
     SECRETS+=("/secrets/issuer-certs/chain.pem=$1-issuer-certs")
     echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"

@@ -71,6 +71,7 @@ echo "== Secrets"
 have() { gc secrets describe "$1" >/dev/null 2>&1; }
 have resend-api-key || { echo "the secret resend-api-key is missing: see deploy/ca/deploy.sh" >&2; exit 1; }
 . "$HERE/../claim.sh"
+. "$HERE/../published_keys.sh"
 claim_secrets consent
 if ! have consent-issuer-key; then
   ISSUER=$PKI/private/consent/issuer.key
@@ -115,6 +116,7 @@ pem() { echo "$1: |"; sed 's/^/  /' "$2"; }
   pem PKI_CAWG_ROOT_PEM "$PKI/utopia-cawg-identity-root-g1.pem"
   pem PKI_C2PA_ROOT_PEM "$PKI/utopia-c2pa-root-g1.pem"
 } > "$ENVFILE"
+published_keys consent consent-issuer-key >> "$ENVFILE"
 gc run deploy "$SERVICE" \
   --region "$REGION" \
   --image "${IMAGE%:*}@${DIGEST}" \

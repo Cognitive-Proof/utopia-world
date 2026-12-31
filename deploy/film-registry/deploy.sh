@@ -104,6 +104,7 @@ ed25519_secret() {
 }
 ed25519_secret "$KEY_SECRET" "$LOCAL_KEY"
 . "$HERE/../claim.sh"
+. "$HERE/../published_keys.sh"
 claim_secrets film-registry
 if ! gc secrets describe "$AUTH_SECRET" >/dev/null 2>&1; then
   openssl rand -base64 48 | tr -d '\n' | gc secrets create "$AUTH_SECRET" --replication-policy automatic --data-file -
@@ -159,6 +160,7 @@ SIGNED_VIDEOS_BUCKET: "${BUCKET}"
 CLAIM_KEY: "/secrets/claim-key/claim.key"
 CLAIM_CERTS: "/secrets/claim-certs/chain.pem"
 ENV
+published_keys film-registry "$KEY_SECRET" >> "$ENVFILE"
 SET_SECRETS="BETTER_AUTH_SECRET=${AUTH_SECRET}:latest,UTOPIA_ID_CLIENT_SECRET=${CLIENT_SECRET}:latest,/secrets/issuer-key/issuer.key=${KEY_SECRET}:latest,/secrets/claim-key/claim.key=${CLAIM_KEY_SECRET}:latest,/secrets/claim-certs/chain.pem=${CLAIM_CHAIN_SECRET}:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'ISSUER_CERTS: "/secrets/issuer-certs/chain.pem"' >> "$ENVFILE"

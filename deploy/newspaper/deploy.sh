@@ -83,6 +83,7 @@ secret() { # name file
   gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
 . "$HERE/../claim.sh"
+. "$HERE/../published_keys.sh"
 claim_secrets newspaper
 secret newspaper-agent-key "$PKI/agent.key"
 SECRETS=(newspaper-claim-chain newspaper-claim-key newspaper-agent-key utopia-cawg-root)
@@ -125,6 +126,7 @@ CAWG_CRL_URL: "https://ca.utopia-world.dev/crl https://ca.utopia-world.dev/root.
 CAWG_CRL_PATH: "/tmp/cawg-issuing.crl:/tmp/cawg-root.crl"
 AGENT_KEY_FILE: "/secrets/agent-key/key.pem"
 ENV
+published_keys newspaper newspaper-agent-key >> "$ENVFILE"
 SET_SECRETS="/secrets/c2pa-chain/chain.pem=newspaper-claim-chain:latest,/secrets/c2pa-key/key.pem=newspaper-claim-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'AGENT_CHAIN_FILE: "/secrets/agent-chain/chain.pem"' >> "$ENVFILE"
