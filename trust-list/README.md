@@ -105,8 +105,9 @@ revoke one certificate yet.
 ## Setup
 
 Done on 24 December 2026: the bucket and server (`deploy/trust-list/deploy.sh`), the `trust` CNAME at Cloudflare
-(`ghs.googlehosted.com`, DNS only) and the first publish. Left:
+(`ghs.googlehosted.com`, DNS only), the first publish, and the monitor. "Trust list: monitor" runs from `main`, and needs
+the GitHub variable `TRUST_LIST_BASE_URL`, set to `https://trust.utopia-world.dev`.
 
-1. **Monitor.** It runs only from `main`. Set the GitHub variable `TRUST_LIST_BASE_URL` to
-   `https://trust.utopia-world.dev`, then run "Trust list: monitor". Until then nothing warns that a list is running out.
-2. **Use the lists.** Pin the signer in the Utopia Verifier (`src/trustlist.ts` in `utopia-verifier`).
+The Utopia Verifier has used both lists since 31 December 2026. It pins the signer in `src/list-signer.pem` and
+`src/trustlist.ts` of `utopia-verifier`, so a new signer has to be pinned there too. If the lists run out, it trusts
+nobody through them.

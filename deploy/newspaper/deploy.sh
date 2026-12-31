@@ -4,7 +4,12 @@
 #
 #   deploy/newspaper/deploy.sh
 #
-# Contributors submit a text (and photo); a wallet holding a certificate for the submitted email consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
+# GH=<folder> names the folder with the sibling checkouts, if this one isn't beside them (a worktree).
+#
+# It keeps a copy of both of the CA's revocation lists, its issuing CA's (/crl) and the root's (/root.crl), read anew
+# at each sign-off. A CA without an issuing CA has no /root.crl: its /crl is the root's, and that is enough.
+#
+# Contributors submit a text (and photo); their wallet shows its certificate and then consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
 # (lookup.utopia-world.dev), which it writes to as utopia-newspaper-runtime: that account must be in
 # deploy/lookup/writers.
 #
@@ -19,7 +24,7 @@
 #   - the service account utopia-newspaper-runtime, limited to those
 #
 # It uses utopia-cawg-root (made by deploy/type-o) as the CAWG root for itself and for contributors' wallets, so a
-# contributor needs a certificate from the Utopia CA for the email they submit.
+# contributor needs a certificate from the Utopia CA.
 #
 # The secret newspaper-publisher-certs is optional: the Utopia CA chain for the publisher's key. The CA reads the key
 # from the live DID document, so: deploy, run ../certify.sh newspaper, deploy again. Until then nothing can be published.
@@ -39,7 +44,7 @@ REPO=utopia
 SA=utopia-newspaper-runtime
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 HERE=$(cd "$(dirname "$0")" && pwd)
-GH=$(cd "$HERE/../../.." && pwd)
+export GH=${GH:-$(cd "$HERE/../../.." && pwd)}
 PKI=$GH/utopia-newspaper/pki
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
@@ -78,6 +83,7 @@ secret() { # name file
   gc secrets create "$1" --replication-policy automatic --data-file "$2"
 }
 . "$HERE/../claim.sh"
+. "$HERE/../published_keys.sh"
 claim_secrets newspaper
 secret newspaper-agent-key "$PKI/agent.key"
 SECRETS=(newspaper-claim-chain newspaper-claim-key newspaper-agent-key utopia-cawg-root)
@@ -116,8 +122,11 @@ C2PA_CERT_CHAIN_FILE: "/secrets/c2pa-chain/chain.pem"
 C2PA_PRIVATE_KEY_FILE: "/secrets/c2pa-key/key.pem"
 STORE_ORIGINALS_ENABLED: "true"
 CAWG_ROOT_FILE: "/secrets/cawg-root/root.pem"
+CAWG_CRL_URL: "https://ca.utopia-world.dev/crl https://ca.utopia-world.dev/root.crl"
+CAWG_CRL_PATH: "/tmp/cawg-issuing.crl:/tmp/cawg-root.crl"
 AGENT_KEY_FILE: "/secrets/agent-key/key.pem"
 ENV
+published_keys newspaper newspaper-agent-key >> "$ENVFILE"
 SET_SECRETS="/secrets/c2pa-chain/chain.pem=newspaper-claim-chain:latest,/secrets/c2pa-key/key.pem=newspaper-claim-key:latest,/secrets/cawg-root/root.pem=utopia-cawg-root:latest,/secrets/agent-key/key.pem=newspaper-agent-key:latest"
 if [ -n "$HAVE_CERTS" ]; then
   echo 'AGENT_CHAIN_FILE: "/secrets/agent-chain/chain.pem"' >> "$ENVFILE"

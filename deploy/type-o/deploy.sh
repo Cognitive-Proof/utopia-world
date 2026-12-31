@@ -4,6 +4,11 @@
 #
 #   deploy/type-o/deploy.sh
 #
+# GH=<folder> names the folder with the sibling checkouts, if this one isn't beside them (a worktree).
+#
+# It keeps a copy of both of the CA's revocation lists, its issuing CA's (/crl) and the root's (/root.crl), read anew
+# at each sign-off. A CA without an issuing CA has no /root.crl: its /crl is the root's, and that is enough.
+#
 # Type-O signs texts with an external C2PA manifest and stores them in the lookup service
 # (lookup.utopia-world.dev), which it writes to as utopia-type-o-runtime: that account must be in
 # deploy/lookup/writers. A wallet holding a Utopia CA certificate can sign as the text's creator.
@@ -28,7 +33,7 @@ REPO=utopia
 SA=utopia-type-o-runtime
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 HERE=$(cd "$(dirname "$0")" && pwd)
-GH=$(cd "$HERE/../../.." && pwd)
+export GH=${GH:-$(cd "$HERE/../../.." && pwd)}
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
 retry() { for i in 1 2 3 4 5 6 7 8; do "$@" && return 0; echo "  retrying in 10s"; sleep 10; done; return 1; }
@@ -76,6 +81,8 @@ C2PA_CERT_CHAIN_FILE: "/secrets/c2pa-chain/chain.pem"
 C2PA_PRIVATE_KEY_FILE: "/secrets/c2pa-key/key.pem"
 STORE_ORIGINALS_ENABLED: "true"
 CAWG_ROOT_FILE: "/secrets/cawg-root/root.pem"
+CAWG_CRL_URL: "https://ca.utopia-world.dev/crl https://ca.utopia-world.dev/root.crl"
+CAWG_CRL_PATH: "/tmp/cawg-issuing.crl:/tmp/cawg-root.crl"
 ENV
 gc run deploy "$SERVICE" \
   --region "$REGION" \

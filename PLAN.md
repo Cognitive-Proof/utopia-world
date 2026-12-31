@@ -31,7 +31,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 | `ca` | Utopia Certificate Authority | `ca-example-cawg` | 1 |
 | `trust` | Utopia's trust lists: CAWG identity and C2PA claim signing | `utopia-world` (`trust-list/`, `services/trust-list/`) | 1 |
 | `performers-registry` | Utopia Performers Registry (TRQP) | `performers-registry-trqp` | 2 |
-| `verify` | Utopia Verifier. Today only the credential check that Utopia ID, the hospital and the store call; the page is coming (phase 5) | `credential-verifying-service` | 2, 4, 5 |
+| `verify` | Utopia Verifier: the page (phase 5), and the credential check that Utopia ID, the hospital and the store call | `utopia-verifier`, `credential-verifying-service` | 2, 4, 5 |
 | `autra` | AUTRA, the performers' guild: membership cards | `AUTRA-guild` | 2 |
 | `dmv` | Utopia Ministry of Transportation: mobile driving licences | `utopia-dmv` | 3 |
 | `citizens` | Utopia Citizenship Office: Citizen Cards | `utopia-citizenship` | 4 |
@@ -143,7 +143,7 @@ The goal: a person or service enrolls at `ca.utopia-world.dev`, gets an X.509 ce
    - Done: all five services that sign manifests are live with their own C2PA certificates.
    - Done: the Newspaper's publisher has a Utopia CA certificate, and the Newspaper uses the Utopia CAWG root, so its new photos can be Trusted once a contributor signs with a Utopia CA wallet. Not yet tried on the live site.
    - Move the services to a time-stamping authority on C2PA's list. Type-O, PixelPusher and the Newspaper use `timestamp.digicert.com`, whose stamps validators report as untrusted, and Consent, the Film Registry and the No-AI Registry don't time-stamp at all, so their signatures stop being trusted when their certificates end (from 24 December 2027).
-   - Have the Utopia Verifier read both lists, and show a Utopia signer as trusted in Utopia, distinct from one on C2PA's own list.
+   - Done: the Utopia Verifier reads both lists, live since 31 Dec 2026. A signer on Utopia's list shows as "Verified in Utopia", distinct from "Verified" for one on C2PA's own list. An authority taken off a list stops counting for files signed earlier too: the page doesn't read a list's history.
 6. **DNS and TLS.** Point the hosts at Cloud Run (domain mappings, or a global load balancer with managed certificates if mappings aren't available in the region).
 7. **Prove it works.** A scenario script in `scenarios/01-enroll-and-sign/`:
    1. Enroll with `enroll-wallet` and a real mailbox: the code must arrive by email against `ca.utopia-world.dev`, pinning the root fingerprint from the list.
