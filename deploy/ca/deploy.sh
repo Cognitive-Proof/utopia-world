@@ -5,6 +5,10 @@
 #
 # Safe to re-run: each step skips what already exists. Builds the checkout's
 # HEAD with Cloud Build, tags the image with the commit, and deploys it.
+# Back up the state first, and see how to roll back: deploy/ca/README.md.
+#
+# SIMULATED_PERSON=1 turns on the offers at /person (a verified person, a
+# professional name, an AUTRA member). Their checks are simulated: test only.
 #
 # Secrets it expects in Secret Manager (created by hand, never in git):
 #   utopia-cawg-identity-root-g1-key   root private key (PEM, PKCS#8)
@@ -82,9 +86,10 @@ retry gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member "service
   --role roles/storage.objectUser >/dev/null
 
 echo "== Cloud Run"
-# One instance, always on, CPU always allocated: state is one JSON file, and
-# each DIDComm enrollment runs as a task in memory that must keep running
-# between requests. The org forbids allUsers, so the service is made public
+# One instance at most, since state is one JSON file, and none when idle: an
+# enrollment runs while the wallet's WebSocket is open, which counts as a
+# request, and invitations no wallet took yet are kept in the bucket (needs
+# ca-example-cawg#5). The org forbids allUsers, so the service is made public
 # with --no-invoker-iam-check instead.
 gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -93,12 +98,12 @@ gc run deploy "$SERVICE" \
   --no-invoker-iam-check \
   --port 8080 \
   --cpu 1 --memory 512Mi \
-  --min-instances 1 --max-instances 1 \
-  --no-cpu-throttling \
+  --min-instances 0 --max-instances 1 \
+  --cpu-throttling \
   --session-affinity \
   --timeout 3600 \
   --execution-environment gen2 \
-  --set-env-vars "^|^PUBLIC_ORIGIN=${ORIGIN}|EMAIL_FROM=${EMAIL_FROM}|DATA_DIR=/data|CA_CERT=/secrets/root-cert/root.pem|CA_KEY=/secrets/root-key/root.key|RUST_LOG=info,didcomm=warn" \
+  --set-env-vars "^|^PUBLIC_ORIGIN=${ORIGIN}|EMAIL_FROM=${EMAIL_FROM}|DATA_DIR=/data|CA_CERT=/secrets/root-cert/root.pem|CA_KEY=/secrets/root-key/root.key|SIMULATED_PERSON=1|RUST_LOG=info,didcomm=warn" \
   --set-secrets "RESEND_API_KEY=resend-api-key:latest,/secrets/root-cert/root.pem=utopia-cawg-identity-root-g1-cert:latest,/secrets/root-key/root.key=utopia-cawg-identity-root-g1-key:latest" \
   --add-volume "name=data,type=cloud-storage,bucket=${BUCKET},mount-options=uid=10001;gid=10001" \
   --add-volume-mount "volume=data,mount-path=/data" \
