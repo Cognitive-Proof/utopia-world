@@ -4,7 +4,7 @@
 set -euo pipefail
 OUT=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
-GH=$(cd "$HERE/../../.." && pwd)
+GH=${GH:-$(cd "$HERE/../../.." && pwd)}
 mkdir -p "$OUT"
 pack() { # repo [paths...]
   local repo=$1; shift

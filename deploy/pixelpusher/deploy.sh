@@ -4,6 +4,11 @@
 #
 #   deploy/pixelpusher/deploy.sh
 #
+# GH=<folder> names the folder with the sibling checkouts, if this one isn't beside them (a worktree).
+#
+# It keeps a copy of both of the CA's revocation lists, its issuing CA's (/crl) and the root's (/root.crl), read anew
+# at each sign-off. A CA without an issuing CA has no /root.crl: its /crl is the root's, and that is enough.
+#
 # Builds from the sibling checkouts' committed HEADs (context.sh). Safe to re-run. Makes, if missing, the secrets:
 #   - pixelpusher-claim-key and pixelpusher-claim-chain, its C2PA claim signer (../claim.sh)
 #   - utopia-c2pa-root (the Utopia C2PA root, public), which it checks claim signatures against
@@ -24,7 +29,7 @@ REPO=utopia
 SA=utopia-pixelpusher-runtime
 SA_EMAIL=${SA}@${PROJECT}.iam.gserviceaccount.com
 HERE=$(cd "$(dirname "$0")" && pwd)
-GH=$(cd "$HERE/../../.." && pwd)
+export GH=${GH:-$(cd "$HERE/../../.." && pwd)}
 PKI=$GH/utopia-pixelpusher/pki
 
 gc() { gcloud --project "$PROJECT" --quiet "$@"; }
@@ -79,7 +84,7 @@ gc run deploy "$SERVICE" \
   --no-cpu-throttling \
   --session-affinity \
   --execution-environment gen2 \
-  --set-env-vars "PUBLIC_ORIGIN=https://${DOMAIN},STUB_WALLET=0,TSA_URL=http://timestamp.digicert.com,CAWG_CRL_URL=https://ca.utopia-world.dev/crl,CAWG_CRL_PATH=/tmp/cawg-root.crl" \
+  --set-env-vars "PUBLIC_ORIGIN=https://${DOMAIN},STUB_WALLET=0,TSA_URL=http://timestamp.digicert.com,CAWG_CRL_URL=https://ca.utopia-world.dev/crl https://ca.utopia-world.dev/root.crl,CAWG_CRL_PATH=/tmp/cawg-issuing.crl:/tmp/cawg-root.crl" \
   --set-secrets "$SET_SECRETS" \
   --labels "app=utopia-world,service=pixelpusher,commit=${PP}"
 
