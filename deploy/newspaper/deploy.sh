@@ -9,7 +9,7 @@
 # It keeps a copy of both of the CA's revocation lists, its issuing CA's (/crl) and the root's (/root.crl), read anew
 # at each sign-off. A CA without an issuing CA has no /root.crl: its /crl is the root's, and that is enough.
 #
-# Contributors submit a text (and photo); a wallet holding a certificate for the submitted email consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
+# Contributors submit a text (and photo); their wallet shows its certificate and then consents; the newspaper publishes it with a C2PA manifest and stores it in the lookup service
 # (lookup.utopia-world.dev), which it writes to as utopia-newspaper-runtime: that account must be in
 # deploy/lookup/writers.
 #
@@ -24,7 +24,7 @@
 #   - the service account utopia-newspaper-runtime, limited to those
 #
 # It uses utopia-cawg-root (made by deploy/type-o) as the CAWG root for itself and for contributors' wallets, so a
-# contributor needs a certificate from the Utopia CA for the email they submit.
+# contributor needs a certificate from the Utopia CA.
 #
 # The secret newspaper-publisher-certs is optional: the Utopia CA chain for the publisher's key. The CA reads the key
 # from the live DID document, so: deploy, run ../certify.sh newspaper, deploy again. Until then nothing can be published.
