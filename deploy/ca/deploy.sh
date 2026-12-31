@@ -5,6 +5,10 @@
 #
 # Safe to re-run: each step skips what already exists. Builds the checkout's
 # HEAD with Cloud Build, tags the image with the commit, and deploys it.
+# Back up the state first, and see how to roll back: deploy/ca/README.md.
+#
+# SIMULATED_PERSON=1 turns on the offers at /person (a verified person, a
+# professional name, an AUTRA member). Their checks are simulated: test only.
 #
 # Secrets it expects in Secret Manager (created by hand, never in git):
 #   utopia-cawg-identity-root-g1-key   root private key (PEM, PKCS#8)
@@ -98,7 +102,7 @@ gc run deploy "$SERVICE" \
   --session-affinity \
   --timeout 3600 \
   --execution-environment gen2 \
-  --set-env-vars "^|^PUBLIC_ORIGIN=${ORIGIN}|EMAIL_FROM=${EMAIL_FROM}|DATA_DIR=/data|CA_CERT=/secrets/root-cert/root.pem|CA_KEY=/secrets/root-key/root.key|RUST_LOG=info,didcomm=warn" \
+  --set-env-vars "^|^PUBLIC_ORIGIN=${ORIGIN}|EMAIL_FROM=${EMAIL_FROM}|DATA_DIR=/data|CA_CERT=/secrets/root-cert/root.pem|CA_KEY=/secrets/root-key/root.key|SIMULATED_PERSON=1|RUST_LOG=info,didcomm=warn" \
   --set-secrets "RESEND_API_KEY=resend-api-key:latest,/secrets/root-cert/root.pem=utopia-cawg-identity-root-g1-cert:latest,/secrets/root-key/root.key=utopia-cawg-identity-root-g1-key:latest" \
   --add-volume "name=data,type=cloud-storage,bucket=${BUCKET},mount-options=uid=10001;gid=10001" \
   --add-volume-mount "volume=data,mount-path=/data" \
