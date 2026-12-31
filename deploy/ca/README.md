@@ -21,6 +21,10 @@ The CA keeps its data in the bucket `utopia-world-identity-ca-data`. The root ke
 
 This was tried on a local copy: data written by `ca-example-cawg` at `50f4eb7`, with made-up names and a root made with `pki/root-g1.cnf`.
 
+## When idle
+
+The CA shuts down when nobody uses it, and the next request starts it. There is at most one instance, since the state is one file.
+
 ## Back up
 
 Right before a deploy. The copy holds private keys and email addresses, so it goes in a private bucket of its own, never on a public one or in git.

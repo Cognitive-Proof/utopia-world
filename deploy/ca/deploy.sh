@@ -86,9 +86,10 @@ retry gc storage buckets add-iam-policy-binding "gs://$BUCKET" --member "service
   --role roles/storage.objectUser >/dev/null
 
 echo "== Cloud Run"
-# One instance, always on, CPU always allocated: state is one JSON file, and
-# each DIDComm enrollment runs as a task in memory that must keep running
-# between requests. The org forbids allUsers, so the service is made public
+# One instance at most, since state is one JSON file, and none when idle: an
+# enrollment runs while the wallet's WebSocket is open, which counts as a
+# request, and invitations no wallet took yet are kept in the bucket (needs
+# ca-example-cawg#5). The org forbids allUsers, so the service is made public
 # with --no-invoker-iam-check instead.
 gc run deploy "$SERVICE" \
   --region "$REGION" \
@@ -97,8 +98,8 @@ gc run deploy "$SERVICE" \
   --no-invoker-iam-check \
   --port 8080 \
   --cpu 1 --memory 512Mi \
-  --min-instances 1 --max-instances 1 \
-  --no-cpu-throttling \
+  --min-instances 0 --max-instances 1 \
+  --cpu-throttling \
   --session-affinity \
   --timeout 3600 \
   --execution-environment gen2 \
