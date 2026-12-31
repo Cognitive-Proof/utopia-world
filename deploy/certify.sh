@@ -43,7 +43,8 @@ LEAF_KEY=$("$OPENSSL" x509 -in "$CHAIN" -noout -pubkey | "$OPENSSL" pkey -pubin 
 OUR_KEY=$("$OPENSSL" pkey -in "$TMP/key.pem" -pubout -outform DER | "$OPENSSL" dgst -sha256)
 [ "$LEAF_KEY" = "$OUR_KEY" ] || { echo "the certificate is for another key" >&2; exit 1; }
 "$OPENSSL" x509 -in "$CHAIN" > "$TMP/leaf.pem"
-"$OPENSSL" verify -purpose any -CAfile "$ROOT" "$TMP/leaf.pem"
+# The CA issues from an intermediate, which is in the chain
+"$OPENSSL" verify -purpose any -CAfile "$ROOT" -untrusted "$CHAIN" "$TMP/leaf.pem"
 "$OPENSSL" x509 -in "$TMP/leaf.pem" -noout -subject -serial -enddate
 
 gc secrets describe "$CERTS_SECRET" >/dev/null 2>&1 || gc secrets create "$CERTS_SECRET" --replication-policy automatic
