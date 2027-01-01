@@ -48,7 +48,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 | `no-ai` | Utopia No-AI Registry: backs a person's declaration that an image was made without AI | `utopia-no-ai` | 5 |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | 5 |
 | `delegate` | Utopia Delegation Service: lets an agent sign for a person | `utopia-delegate` | 6 |
-| `agent` | Utopia Agent: acts on websites for the person who connects their wallet. Runs on an M1 Mac behind Cloudflare, not on Cloud Run | `utopia-agent` (private) | 6 |
+| `agent` | Utopia Agent: acts on websites for the person who connects their wallet. Runs on an M1 Mac behind Cloudflare, not on Cloud Run | `utopia-agent` | 6 |
 
 ### Not live: no DNS record
 

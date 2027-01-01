@@ -347,8 +347,9 @@ export const sections: Section[] = [
             host: "agent.utopia-world.dev",
             role: "AI agent",
             description:
-              "Connect your wallet and ask it, in a chat, to do something on a website for you, such as reserving a film. Your wallet asks before it visits a new site, and only you can agree to terms or show a credential. It needs Open Wallet's revision-3 branch, with a mediator set up.",
+              "Connect your wallet and ask it, in a chat, to do something on a website for you, such as reserving a film. Your wallet asks before it visits a new site, and only you can agree to terms or show a credential. It works with Open Wallet, with a mediator set up.",
             status: "live",
+            repo: "Cognitive-Proof/utopia-agent",
             health: "/api/me",
           },
           {
