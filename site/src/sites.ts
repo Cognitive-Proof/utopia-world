@@ -378,7 +378,9 @@ export const sections: Section[] = [
             role: "Trust list",
             description:
               "A third list by the same signer: which registry answers for each credential type, and its TRQP endpoint.",
-            status: "planned",
+            status: "live",
+            repo: "Cognitive-Proof/utopia-world",
+            health: "/health",
           },
         ],
       },

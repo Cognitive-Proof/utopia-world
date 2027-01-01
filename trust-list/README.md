@@ -4,11 +4,11 @@
 |---|---|---|
 | **Utopia CAWG Identity Trust List** | the authorities whose certificates may sign CAWG identity assertions | the Utopia CA's root, `pki/utopia-cawg-identity-root-g1.pem` |
 | **Utopia C2PA Trust List** | the authorities whose certificates may sign C2PA claims | the root for Utopia's own services, `pki/utopia-c2pa-root-g1.pem` |
-| **Utopia Trusted Registry List** | which TRQP registry to ask about each credential type | built, **not published yet**: the performers, citizenship and health registries |
+| **Utopia Trusted Registry List** | which TRQP registry to ask about each credential type | the performers, citizenship and health registries |
 
 Everything here is for testing: never trust the lists outside Utopia.
 
-**Live** at `https://trust.utopia-world.dev` since 24 December 2026. The first issue runs out on **22 June 2027**.
+**Live** at `https://trust.utopia-world.dev` since 24 December 2026, the registry list since 31 December. This issue, sequence 2, runs out on **30 June 2027**.
 
 A person signs and publishes the lists from their own computer (why: [`PLAN.md`](../PLAN.md#signing-the-lists-locally-for-now)).
 The pipeline is a copy of Cognitive Proof's ([`SOURCE`](SOURCE) says which version), changed for that.
