@@ -20,7 +20,7 @@ Everything in Utopia is for testing. Its roots, lists and credentials must never
 
 ## Services
 
-Checked against DNS and Cloud Run on 24 Dec 2026; `delegate`, `film-registry` and `no-ai` answered on 26 Dec. Hosts are under `utopia-world.dev`; repos are in `Cognitive-Proof`
+Checked against DNS and Cloud Run on 24 Dec 2026; `delegate`, `film-registry` and `no-ai` answered on 26 Dec, and `agent` on 1 Jan 2027. Hosts are under `utopia-world.dev`; repos are in `Cognitive-Proof`
 unless marked local. When a service goes live or moves, change this table and `site/src/sites.ts` together.
 
 ### Live
@@ -48,6 +48,7 @@ unless marked local. When a service goes live or moves, change this table and `s
 | `no-ai` | Utopia No-AI Registry: backs a person's declaration that an image was made without AI | `utopia-no-ai` | 5 |
 | `film-registry` | Utopia Film Registry | `utopia-film-registry` | 5 |
 | `delegate` | Utopia Delegation Service: lets an agent sign for a person | `utopia-delegate` | 6 |
+| `agent` | Utopia Agent: acts on websites for the person who connects their wallet. Runs on an M1 Mac behind Cloudflare, not on Cloud Run | `utopia-agent` (private) | 6 |
 
 ### Not live: no DNS record
 
