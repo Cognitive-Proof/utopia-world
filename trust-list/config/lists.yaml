@@ -19,3 +19,8 @@ lists:
   claim-signing:
     scheme_name: "Utopia C2PA Trust List"
     basename: "UTOPIA-C2PA-TRUST-LIST"
+
+# Not a list of certificates, so not in ETSI's format: trustlist/registries.py. Its entries are in entries/registries/.
+registry_list:
+  type: "UtopiaTrustedRegistryList"
+  basename: "UTOPIA-TRUSTED-REGISTRY-LIST"

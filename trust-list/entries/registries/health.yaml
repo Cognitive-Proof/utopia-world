@@ -1,0 +1,8 @@
+authority: did:web:health-registry.utopia-world.dev
+name: Utopia Health Registry
+endpoint: https://health-registry.utopia-world.dev
+recognizedFor:
+  - action: issue
+    resource: https://hospital.utopia-world.dev/credentials/LabResult/v1
+    # The same date for all of Utopia's first registries, chosen to be before any of them, so no card falls outside it.
+    since: "2026-12-01T00:00:00Z"

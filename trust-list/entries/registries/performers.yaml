@@ -1,0 +1,8 @@
+authority: did:web:performers-registry.utopia-world.dev
+name: Utopia Performers Registry
+endpoint: https://performers-registry.utopia-world.dev
+recognizedFor:
+  - action: issue
+    resource: https://autra.utopia-world.dev/credentials/AUTRAMembership/v1
+    # The same date for all of Utopia's first registries, chosen to be before any of them, so no card falls outside it.
+    since: "2026-12-01T00:00:00Z"

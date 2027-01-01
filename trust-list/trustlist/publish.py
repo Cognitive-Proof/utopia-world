@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from . import jades
 from .build import build_all
 from .keys import load_ec_key
-from .model import PKI, ROOT, SIGNER_CERT, SIGNER_KEY, load_config
+from .model import PKI, ROOT, SIGNER_CERT, SIGNER_KEY, all_lists, load_config
 from .sign import sign_dist
 from .validate import Report, validate_dist, validate_history, validate_sources
 from .verify import tls_context, verify_list
@@ -94,7 +94,10 @@ class Bucket:
 
 
 def sequence_of(list_json: bytes) -> int:
-    return int(json.loads(list_json)["LoTE"]["ListAndSchemeInformation"]["LoTESequenceNumber"])
+    payload = json.loads(list_json)
+    if "LoTE" in payload:
+        return int(payload["LoTE"]["ListAndSchemeInformation"]["LoTESequenceNumber"])
+    return int(payload["sequence"])
 
 
 def prepare(
@@ -113,14 +116,14 @@ def prepare(
         raise PublishError("the lists are not valid; nothing was signed")
     sign_dist(dist, cert, jades.LocalSigner(key), now, root)
     (dist / SIGNER_NAME).write_bytes(cert.public_bytes(serialization.Encoding.PEM))
-    return [verify_list(str(dist), cfg, cert, now) for cfg in load_config(root)["lists"].values()]
+    return [verify_list(str(dist), cfg, cert, now) for cfg in all_lists(load_config(root))]
 
 
 def publish(
     bucket: Bucket, cert: x509.Certificate, key: ec.EllipticCurvePrivateKey, now: dt.datetime, root: Path = ROOT
 ) -> int:
     """Returns the sequence number published."""
-    names = [cfg["basename"] for cfg in load_config(root)["lists"].values()]
+    names = [cfg["basename"] for cfg in all_lists(load_config(root))]
     with tempfile.TemporaryDirectory() as tmp:
         dist, previous = Path(tmp) / "dist", Path(tmp) / "previous"
         previous.mkdir()

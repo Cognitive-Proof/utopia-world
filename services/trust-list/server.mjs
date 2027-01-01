@@ -29,10 +29,11 @@ const HOME = `Utopia's trust lists. For testing only: never trust them outside U
 
 /v1/latest/UTOPIA-CAWG-IDENTITY-TRUST-LIST.jws   who may certify CAWG identities
 /v1/latest/UTOPIA-C2PA-TRUST-LIST.jws            who may certify C2PA claim signers
+/v1/latest/UTOPIA-TRUSTED-REGISTRY-LIST.jws      which registry to ask about each credential type
 /v1/seq/<N>/<file>                               every version published
 
-The .jws is the signed list: use that one. Beside it, .json is the same list to read, and .pem has the authorities it
-trusts now, not signed.
+The .jws is the signed list: use that one. Beside it, .json is the same list to read, and .pem, for the first
+two, has the authorities it trusts now, not signed.
 
 How to check a list: https://github.com/Cognitive-Proof/utopia-world/tree/main/trust-list#using-the-list
 `

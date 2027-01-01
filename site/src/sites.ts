@@ -377,7 +377,7 @@ export const sections: Section[] = [
             host: "trust.utopia-world.dev",
             role: "Trust list",
             description:
-              "A second list from the same pipeline: the recognized authorities, their TRQP endpoints and the credential namespaces they answer for.",
+              "A third list by the same signer: which registry answers for each credential type, and its TRQP endpoint.",
             status: "planned",
           },
         ],

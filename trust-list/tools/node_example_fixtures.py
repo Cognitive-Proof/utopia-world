@@ -20,14 +20,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.test_jades import make_signer_cert  # noqa: E402
 from trustlist import jades  # noqa: E402
 from trustlist.build import build_all  # noqa: E402
-from trustlist.model import ROOT, load_config  # noqa: E402
+from trustlist.model import ROOT, all_lists, load_config  # noqa: E402
 
 
 def make(out: Path, not_before: dt.datetime, signed_at: dt.datetime, issued_at: dt.datetime, swap: bool = False) -> None:
     key = ec.generate_private_key(ec.SECP384R1())
     cert = make_signer_cert(key, not_before=not_before)
     build_all(out, 9, issued_at, root=ROOT)
-    for cfg in load_config()["lists"].values():
+    for cfg in all_lists(load_config()):
         payload = (out / f"{cfg['basename']}.json").read_bytes()
         (out / f"{cfg['basename']}.jws").write_text(jades.sign(payload, cert, jades.LocalSigner(key), signed_at))
     if swap:
