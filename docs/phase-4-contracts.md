@@ -64,6 +64,11 @@ desktop wallet know (`formatNames` in the kit):
 
 The wallet shows the reason and the fields before it answers, and reveals nothing that wasn't asked for.
 
+To have terms accepted (Phase 6c), the request has one query, with `"accept": true`, the credential's own `"id"` and an empty
+`"reveal"`. The answer is a presentation of that whole credential with the second type `AcceptancePresentation`, from the
+context `https://utopia-world.dev/contexts/HolderStatement/v1.jsonld`. `WithdrawalPresentation` takes it back. A wallet asks
+for acceptance separately from showing a credential. An ordinary presentation accepts nothing. Not released yet.
+
 `domain` is a single string.
 
 ### The kit (`@cognitive-proof/didcomm-kit`, TypeScript, a private package on GitHub Packages)
