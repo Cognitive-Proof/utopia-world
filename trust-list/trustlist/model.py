@@ -60,6 +60,11 @@ def load_config(root: Path = ROOT) -> dict:
     return yaml.safe_load((root / "config" / "lists.yaml").read_text())
 
 
+def all_lists(config: dict) -> list[dict]:
+    """Every list that is signed and published: the certificate lists, then the registry list if there is one."""
+    return [*config["lists"].values(), *([config["registry_list"]] if "registry_list" in config else [])]
+
+
 def load_raw_entries(list_id: str, root: Path = ROOT) -> list[tuple[Path, dict]]:
     """Entry YAML files for a list, sorted by filename, without interpretation."""
     entry_dir = root / "entries" / list_id

@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from . import jades
 from .keys import load_ec_key
-from .model import ROOT, SIGNER_CERT, SIGNER_KEY, load_config
+from .model import ROOT, SIGNER_CERT, SIGNER_KEY, all_lists, load_config
 
 
 def sign_dist(dist: Path, cert: x509.Certificate, signer: jades.Signer, now: dt.datetime, root: Path = ROOT) -> list[Path]:
@@ -30,7 +30,7 @@ def sign_dist(dist: Path, cert: x509.Certificate, signer: jades.Signer, now: dt.
             f"({remaining.days} days left; a list lasts {lifetime.days}). Renew it before publishing."
         )
     written = []
-    for list_cfg in load_config(root)["lists"].values():
+    for list_cfg in all_lists(load_config(root)):
         json_path = dist / f"{list_cfg['basename']}.json"
         jws_path = dist / f"{list_cfg['basename']}.jws"
         jws_path.write_text(jades.sign(json_path.read_bytes(), cert, signer, now) + "\n", encoding="ascii")

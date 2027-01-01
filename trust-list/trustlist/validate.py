@@ -3,7 +3,7 @@
 Usage: python -m trustlist.validate [--dist dist [--previous BASE_URL_OR_DIR]]
 
 --previous compares the built lists with the last published (signed) lists and fails if any
-anchor that was published before is missing, or if its trust history was rewritten rather than
+anchor or registry role that was published before is missing, or if its trust history was rewritten rather than
 appended to. Historical trust windows are needed for long-term validation, so they may only grow.
 
 Exit status is non-zero if any error is found. Warnings are printed but do not fail.
@@ -23,7 +23,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from referencing import Registry, Resource
 
-from .model import ROOT, SIGNER_CERT, STATUS_URIS, load_config, load_raw_entries, parse_entity
+from . import registries
+from .model import ROOT, SIGNER_CERT, STATUS_URIS, all_lists, load_config, load_raw_entries, parse_entity
 
 SCHEMAS = ROOT / "schemas"
 ETSI_SCHEMA = SCHEMAS / "trust-list/ETSI-TS-119-602-schemas/v1.1.1/1960201_json_schema/1960201_json_schema.json"
@@ -158,9 +159,14 @@ def validate_sources(report: Report, now: dt.datetime, root: Path = ROOT) -> Non
             if pem.resolve() not in referenced:
                 report.error(f"{rel(pem)}: not referenced by any entry in entries/{list_id}/")
 
+    if "registry_list" in config:
+        registries.validate_sources(report, now, root)
+
 
 def validate_dist(report: Report, dist: Path, root: Path = ROOT) -> None:
     config = load_config(root)
+    if "registry_list" in config:
+        registries.validate_built(report, dist / f"{config['registry_list']['basename']}.json")
     validator = lote_validator()
     allowed_status = set(STATUS_URIS.values())
 
@@ -216,7 +222,7 @@ def validate_history(
     from . import jades
     from .verify import load_signed_list
 
-    for list_cfg in load_config(root)["lists"].values():
+    for list_cfg in all_lists(load_config(root)):
         name = list_cfg["basename"]
         try:
             prev = load_signed_list(previous, list_cfg, cert, now, require_fresh=False)
@@ -231,8 +237,12 @@ def validate_history(
             report.error(f"{name}: previous list at {previous} did not verify: {exc}")
             continue
 
-        new = anchor_histories(json.loads((dist / f"{name}.json").read_text()))
-        for val, (svc_name, old_hist) in anchor_histories(prev.lote).items():
+        built = json.loads((dist / f"{name}.json").read_text())
+        if "type" in list_cfg:
+            registries.validate_history(report, name, prev.payload, built, prev.sequence)
+            continue
+        new = anchor_histories(built)
+        for val, (svc_name, old_hist) in anchor_histories(prev.payload).items():
             if val not in new:
                 report.error(
                     f"{name}: '{svc_name}' (published in sequence {prev.sequence}) is missing. "

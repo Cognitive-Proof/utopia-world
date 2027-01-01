@@ -96,7 +96,7 @@ Decided 24 Dec 2026, to make development easier. A trust list is a signed list o
 - **Key:** a P-384 key in `pki/private/trust-list/`, with a backup. Its self-signed certificate is committed as `pki/utopia-trust-list-signer.pem`, and validators pin that.
 - **Publishing:** one command that builds, validates, signs, verifies and uploads.
 - **Bucket:** it stays private, because the organization forbids public buckets. The small read-only server already written (`services/trust-list`) serves it at `trust.utopia-world.dev`.
-- **Expiry:** each issue lasts 180 days instead of 30, since nothing re-issues it automatically. Publish again before then (the first runs out on 22 June 2027), or validators refuse the list.
+- **Expiry:** each issue lasts 180 days instead of 30, since nothing re-issues it automatically. Publish again before then (the second, of 31 Dec 2026, runs out on 30 June 2027), or validators refuse the list.
 - **Unchanged:** the list format, the file names and the checks validators make. Moving to KMS later means a new signer certificate to pin, and nothing else for validators.
 
 The cost: whoever has that computer or its backup can sign a list, and there is no audit log of signings. That is acceptable for a test world only.
@@ -182,7 +182,8 @@ A small JSON payload, signed as the other lists are:
 
 - One registry at a time for each action and resource.
 - Nothing is deleted: a role that ends gets an `until`, so older credentials can still be judged.
-- Only Utopia's own registries. The first version holds the performers, citizenship and health registries.
+- Only Utopia's own registries. The first version holds the performers, citizenship and health registries, for the three credential types in use, all since 1 December 2026: one date before any of them, so no card falls outside it.
+- Built in `trust-list/`, signed by the same signer, as `UTOPIA-TRUSTED-REGISTRY-LIST`. Published 31 Dec 2026. Nothing reads it yet.
 - Gaps, accepted for now: TRQP answers are protected by HTTPS only, not signed, and the registries' `did:web` documents aren't served.
 
 `credential-verifying-service` reads the list instead of its config, then runs the full §9 procedure. The first scenario is `cawg-test-net`'s milestone: authorize → verify → withdraw → verify again, including issuance before and after the withdrawal.

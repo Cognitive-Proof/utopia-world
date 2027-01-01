@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import registries
 from .model import ROOT, STATUS_URIS, Entity, Service, load_config, load_entities
 
 
@@ -134,6 +135,11 @@ def build_all(out_dir: Path, sequence: int, issued_at: dt.datetime, root: Path =
         json_path.write_text(json.dumps(lote, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         pem_path.write_text(build_pem(entities), encoding="ascii")
         written += [json_path, pem_path]
+    if "registry_list" in config:
+        payload = registries.build(config, sequence, issued_at, root)
+        json_path = out_dir / f"{config['registry_list']['basename']}.json"
+        json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        written.append(json_path)
     return written
 
 

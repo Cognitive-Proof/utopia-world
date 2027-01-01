@@ -17,7 +17,7 @@ from pathlib import Path
 from cryptography import x509
 
 from . import jades
-from .model import ROOT, SIGNER_CERT, load_config
+from .model import ROOT, SIGNER_CERT, all_lists, load_config
 from .verify import load_signed_list
 
 # Nothing re-issues the lists by itself, so leave time for someone to.
@@ -60,7 +60,7 @@ def check(base: str, cert: x509.Certificate, now: dt.datetime, root: Path = ROOT
     health = Health(cert_not_after=cert.not_valid_after_utc)
     config = load_config(root)
     lifetime = dt.timedelta(days=config["next_update_days"])
-    for list_cfg in config["lists"].values():
+    for list_cfg in all_lists(config):
         status = check_list(base, list_cfg, cert, now)
         health.lists.append(status)
         if not status.ok:

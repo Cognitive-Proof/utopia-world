@@ -17,6 +17,7 @@ const minSequence = Number(process.argv[4] ?? 0); // persist the highest accepte
 const LISTS = {
   "UTOPIA-CAWG-IDENTITY-TRUST-LIST": "Utopia CAWG Identity Trust List",
   "UTOPIA-C2PA-TRUST-LIST": "Utopia C2PA Trust List",
+  "UTOPIA-TRUSTED-REGISTRY-LIST": "UtopiaTrustedRegistryList", // its own format, with a type instead of a SchemeName
 };
 
 const pinned = new X509Certificate(pinnedPem);
@@ -47,7 +48,7 @@ function signingTime(h) {
 const within = (t) => t >= notBefore && t <= notAfter;
 
 let failed = false;
-for (const [name, expectedScheme] of Object.entries(LISTS)) {
+for (const [name, expected] of Object.entries(LISTS)) {
   try {
     const now = new Date();
     if (!within(now)) throw new Error(`pinned certificate is not valid now (valid ${pinned.validFrom} to ${pinned.validTo})`);
@@ -64,18 +65,21 @@ for (const [name, expectedScheme] of Object.entries(LISTS)) {
     const signed = signingTime(h);
     if (!within(signed)) throw new Error(`signing time ${signed.toISOString()} is outside the certificate validity`);
 
-    const info = JSON.parse(new TextDecoder().decode(payload)).LoTE.ListAndSchemeInformation;
-    const schemes = (info.SchemeName ?? []).filter((n) => n.lang === "en").map((n) => n.value);
-    if (schemes.length !== 1 || schemes[0] !== expectedScheme) {
-      throw new Error(`holds the wrong list: SchemeName ${JSON.stringify(schemes)}, expected "${expectedScheme}"`);
+    const list = JSON.parse(new TextDecoder().decode(payload));
+    const info = list.LoTE?.ListAndSchemeInformation;
+    const names = info ? (info.SchemeName ?? []).filter((n) => n.lang === "en").map((n) => n.value) : [list.type];
+    if (names.length !== 1 || names[0] !== expected) {
+      throw new Error(`holds the wrong list: ${JSON.stringify(names)}, expected "${expected}"`);
     }
+    const sequence = info ? info.LoTESequenceNumber : list.sequence;
+    const nextUpdate = info ? info.NextUpdate : list.nextUpdate;
     if (!(await get(`${name}.json`)).equals(Buffer.from(payload))) throw new Error(".json differs from the signed payload");
-    if (new Date(info.NextUpdate) < now) throw new Error(`stale: NextUpdate ${info.NextUpdate}`);
-    if (info.LoTESequenceNumber < minSequence) {
-      throw new Error(`sequence ${info.LoTESequenceNumber} is older than ${minSequence} (rollback?)`);
+    if (!(new Date(nextUpdate) >= now)) throw new Error(`stale: NextUpdate ${nextUpdate}`);
+    if (!(sequence >= minSequence)) {
+      throw new Error(`sequence ${sequence} is older than ${minSequence} (rollback?)`);
     }
 
-    console.log(`${name}: OK (seq ${info.LoTESequenceNumber}, signed ${signed.toISOString()}, next update ${info.NextUpdate})`);
+    console.log(`${name}: OK (seq ${sequence}, signed ${signed.toISOString()}, next update ${nextUpdate})`);
   } catch (err) {
     console.log(`${name}: FAILED: ${err.message}`);
     failed = true;
