@@ -48,6 +48,7 @@ const FORWARDS = {
   '/trust-registry/performers/': 'https://performers-registry.utopia-world.dev/',
   '/trust-registry/guild/': 'https://registry.cognitive-proof.com/',
   '/status-lists/guild/': 'https://consent.cognitive-proof.com/',
+  '/crls/utopia/': 'https://ca.utopia-world.dev/',
 }
 const MAX_ASKED = 2 * 1024 * 1024
 const MAX_ANSWERED = 30 * 1024 * 1024 // Cloud Run answers with 32 MB at most
